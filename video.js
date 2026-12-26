@@ -25,7 +25,7 @@
     const top = tall ? 128 : 62;
     const lines = [];
     const ink = "#fff0cf";
-    const accent = palettes[chapter.artIndex][1];
+    const accent = storyInk.accent;
     let y = 0;
     function line(text, font, color, height, delay) {
       lines.push({text, font, color, y:y + height / 2, delay});
@@ -94,7 +94,7 @@
         ctx.font = line.font;
         const y = line.y + 22 * (1 - ctx.globalAlpha);
         if (line.font.endsWith("Anton")) {
-          ctx.fillStyle = "#e42b58";
+          ctx.fillStyle = "#087bcf";
           ctx.fillText(line.text, 214.5, y + 2.6, 370);
         }
         ctx.fillStyle = line.color;
@@ -105,7 +105,7 @@
       const destination = t >= duration ? index + 1 : index;
       const progress = .5 + (time - destination * chapterTime) / waveDuration;
       if (destination > 0 && destination <= last && progress >= 0 && progress < 1) {
-        drawTide(canvas, palettes[chapters[destination].artIndex], progress, false, view);
+        drawTide(canvas, progress, false, view);
       }
     }
     return {paint, frames, count:chapters.length, login:author.login, ratio};
@@ -205,7 +205,6 @@
     button.textContent = "Create video";
     try {
       const chapters = makeScenes(author, {video: true});
-      await loadPanoramas();
       const [lib] = await Promise.all([loadLibrary(), document.fonts.load("800 60px Barlow"),
         document.fonts.load("60px Anton"), ...chapters.map(scene => sceneArt(scene.artIndex).decode())]);
       if (controller.signal.aborted) return;

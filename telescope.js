@@ -5,7 +5,7 @@ const skyStars = Array.from({ length: 210 }, (_, i) => ({
   angle: i * 2.399963,
   radius: Math.sqrt((i + 1) / 210),
   size: 1 + (i * 73 % 19) / 11,
-  color: ["#fff1cf", "#7bb0fb", "#cbb5ff", "#ffcb83"][i % 4],
+  color: ["#fff1cf", "#7bb0fb", "#bfe8ff", "#ffcb83"][i % 4],
 }));
 
 function telescopeIntro(canvas, print, progress, view) {
@@ -75,7 +75,7 @@ function telescopeIntro(canvas, print, progress, view) {
   ctx.arc(0, 0, lens, 0, tau);
   ctx.stroke();
   ctx.rotate(-2.7 + focus * 4.1 + progress * 3);
-  for (const [i, color] of [gold, lilac, "#4ccdf0"].entries()) {
+  for (const [i, color] of [gold, azure, "#4ccdf0"].entries()) {
     ctx.rotate(tau / 3);
     ctx.strokeStyle = color;
     ctx.lineWidth = 3;

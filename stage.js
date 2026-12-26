@@ -2,17 +2,11 @@
 
 const firstBurst = .9;
 const burstInterval = .88;
-const palettes = [
-  ["#310724", "#ffbe47", "#b93472", "#f95788", "#ffb4b0"],
-  ["#100525", "#ffc751", "#995086", "#e06155", "#ffda91"],
-  ["#280927", "#98f5ba", "#704789", "#ec84a7", "#ffcb88"],
-  ["#220620", "#ffcd5d", "#8f3c70", "#ffa174", "#ffdb94"],
-  ["#0f0920", "#ffdb86", "#4378bb", "#74c3cb", "#ffdfa0"],
-  ["#021f22", "#a9f2c7", "#468589", "#80c1bb", "#ffe29e"],
-  ["#2e0922", "#ffbe66", "#b53657", "#ff816b", "#ffcb79"],
-  ["#031831", "#ffba61", "#71478c", "#ff8aa6", "#ffda9a"],
-  ["#290824", "#ffd28d", "#815190", "#ef8e99", "#ffd089"],
-];
+const storyInk = {
+  sky: "#021039",
+  accent: "#ffca54",
+  waves: ["#06439d", "#138aed", "#9de4ff"]
+};
 
 // An export supplies a fixed logical viewport, independent of the browser window.
 function sizeCanvas(canvas, view) {
@@ -29,20 +23,11 @@ function sizeCanvas(canvas, view) {
 }
 
 
-// Animated subjects have clean background plates. The remaining chapters
-// share unmodified ink with the card editor. No frame moves a bitmap.
+// The cards and the player use the same unmoving prints underneath the animation.
 const framing = {4:1.7, 5:1.64, 6:1.64, 7:1.48};
-const sceneNames = ["Launch","Summit","Desktop","Fireworks","Station","Cleanup","Repairs","Crew","Observatory"];
-const backdrops = new Map();
-for (const [name, src] of Object.entries(window.rewindBackdrops)) {
-  const image = new Image();
-  image.src = src;
-  backdrops.set(name, image);
-}
-
+const sceneNames = ["Launch","Summit","Desktop","Fireworks","Station","Cleanup","Repairs","Crew","Telescope"];
 function sceneArt(index) {
-  const name = sceneNames[index];
-  return backdrops.get(name) ?? illustrations[motifs.indexOf(name)];
+  return illustrations[motifs.indexOf(sceneNames[index])];
 }
 
 function storyStage(canvas, visual, view) {
@@ -54,7 +39,7 @@ function storyStage(canvas, visual, view) {
     const portrait = !!view || matchMedia("(max-aspect-ratio: 9/10), (max-width:700px) and (orientation:portrait)").matches;
     const bounds = view?.visual ?? visual.getBoundingClientRect();
     const clock = still ? (index === 3 ? 3.08 : 2.35) : milliseconds / 1000;
-    const [sky, accent] = palettes[index];
+    const {sky, accent} = storyInk;
     ctx.fillStyle = sky;
     ctx.fillRect(0,0,w,h);
 
@@ -87,7 +72,7 @@ function storyStage(canvas, visual, view) {
     if (left > 0) shade(left,0,width*.23,0,[[0,sky],[1,sky+"00"]]);
     if (portrait) {
       // A three-color print edge connects art and copy without a box.
-      for (const [i,color] of ["#fa456c",accent,sky].entries()) {
+      for (const [i,color] of ["#169ef2",accent,sky].entries()) {
         ctx.fillStyle = color;
         ctx.beginPath();
         ctx.moveTo(0, base-5+i*3);
@@ -98,13 +83,13 @@ function storyStage(canvas, visual, view) {
       }
     } else {
       shade(0,0,w*.53,0,[[0,sky+"b0"],[.62,index === 7 ? sky+"da" : sky+"68"],[1,sky+"00"]]);
-      shade(0,h*.75,0,h*.25,[[0,"#16051c00"],[1,"#16051cf0"]]);
+      shade(0,h*.75,0,h*.25,[[0,"#010b2400"],[1,"#010b24f0"]]);
     }
   };
 }
 
 // Sweep the old scene away in layers. Only change the text once it is fully covered.
-function drawTide(canvas, palette, progress, backwards, view) {
+function drawTide(canvas, progress, backwards, view) {
   const ctx = sizeCanvas(canvas, view);
   const w = view?.width ?? canvas.clientWidth;
   const h = view?.height ?? canvas.clientHeight;
@@ -120,7 +105,7 @@ function drawTide(canvas, palette, progress, backwards, view) {
     ctx.beginPath();
     for (let x = 0; x < w + 10; x += 9) ctx.lineTo(x, edge + swell(x));
     for (let x = w + 9; x >= -9; x -= 9) ctx.lineTo(x, edge + h * 1.48 + swell(x));
-    ctx.fillStyle = palette[2+i];
+    ctx.fillStyle = storyInk.waves[i];
     ctx.fill();
   }
   ctx.restore();

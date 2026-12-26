@@ -3,7 +3,7 @@
 // Local drawing coordinates match the 768 × 432 panoramas. Every path,
 // particle and scan line is a pure function of elapsed chapter time.
 function animatePrint() {
-  const cream = "#fff1c7", gold = "#ffc14b", red = "#ef2943", ink = "#310c2a";
+  const cream = "#fff1c7", gold = "#ffc14b", blue = "#087dea", ink = "#021032";
   const {sin, cos, PI} = Math;
   const unit = x => Math.max(0, Math.min(1, x));
   const ease = x => unit(x) ** 2 * (3 - 2 * unit(x));
@@ -57,9 +57,9 @@ function animatePrint() {
     for (let i=0;i<dust.data.length;i+=4) {
       seed = (Math.imul(seed,1664525)+1013904223) >>> 0;
       const light = seed & 0x80000000;
-      dust.data[i] = light ? 255 : 42;
-      dust.data[i+1] = light ? 224 : 5;
-      dust.data[i+2] = light ? 155 : 39;
+      dust.data[i] = light ? 255 : 2;
+      dust.data[i+1] = light ? 224 : 16;
+      dust.data[i+2] = light ? 182 : 55;
       dust.data[i+3] = (seed >>> 16 & 255) ** 2 / 540;
     }
     pen.putImageData(dust,0,0);
@@ -80,9 +80,9 @@ function animatePrint() {
     ctx.rotate(angle);
     ctx.scale(r/50,r/50);
     const edge = "M-47 12Q-53 -11 -37 -23Q-37 -39 -20 -41Q-2 -58 19 -45Q37 -44 39 -25Q58 -16 48 8Q54 30 25 36Q6 59 -16 43Q-43 45 -47 12Z";
-    paint(edge,inkRamp(0,-50,0,46,["#ffd18a","#ff7d58","#e32f57","#9e204e","#510d3c"]));
-    paint("M-43 4Q-49 -20 -22 -29Q-2 -48 19 -35Q39 -36 44 -6Q26 -31 14 -23Q-20 -40 -43 4Z","#ffe894a3");
-    paint("M-30 37Q-46 5 -13 -12Q17 -23 37 5Q23 -4 9 0Q-14 -4 -30 37Z","#9f164779");
+    paint(edge,inkRamp(0,-50,0,46,["#fff3bc","#92deff","#2788eb","#074dba","#021c5a"]));
+    paint("M-43 4Q-49 -20 -22 -29Q-2 -48 19 -35Q39 -36 44 -6Q26 -31 14 -23Q-20 -40 -43 4Z","#fff5bda3");
+    paint("M-30 37Q-46 5 -13 -12Q17 -23 37 5Q23 -4 9 0Q-14 -4 -30 37Z","#03184f79");
     ctx.clip(paths.get(edge));
     ctx.fillStyle=screen;
     ctx.fillRect(-54,-54,108,108);
@@ -90,23 +90,23 @@ function animatePrint() {
   }
 
   function airframe() {
-    const burgundy="#4d0c32";
-    const redPaint=inkRamp(-38,0,38,0,["#ac1730","#ff4933","#f21a2c","#9f102d","#490e34"]);
-    const brass=inkRamp(-29,0,29,0,["#87393d","#ffbd6f",cream,"#d78149",ink,"#bc5b53"]);
+    const midnight="#051e54";
+    const bluePaint=inkRamp(-38,0,38,0,["#033f95","#29bfff","#0675e3","#05398a","#011849"]);
+    const brass=inkRamp(-29,0,29,0,["#74430a","#ffc247",cream,"#e6981a",ink,"#b6741b"]);
     const fin="M27 -28Q101 21 101 153Q80 96 23 77Z";
     for(const side of [-1,1]) {
       ctx.save();
       ctx.scale(side,1);
       paint(fin,inkRamp(31,54,100,23,side<0
-        ? ["#860f2d","#eb2030","#ff3424","#ff7640"]
-        : ["#360728","#670b32","#cd1632","#fc5431"]),ink,2.2);
-      paint("M39 -16Q95 36 101 151Q83 60 39 34Z",side<0?"#ff3028":"#c61831");
-      paint("M35 -21Q102 39 101 153Q94 42 35 -12Z",side<0?cream:"#ffaf5c");
-      paint("M38 44Q85 78 99 149Q79 95 29 77Z","#5a0b30a0");
+        ? ["#013782","#005bd8","#118af7","#5bd9ff"]
+        : ["#02133c","#042360","#0050b2","#0a98fb"]),ink,2.2);
+      paint("M39 -16Q95 36 101 151Q83 60 39 34Z",side<0?"#159bff":"#064bb6");
+      paint("M35 -21Q102 39 101 153Q94 42 35 -12Z",side<0?cream:"#ffd15c");
+      paint("M38 44Q85 78 99 149Q79 95 29 77Z","#011841a0");
       paint(fin,screen);
       for(let j=0;j<11;j++) {
         const u=j/10;
-        point(ctx,45+52*u,4+47*u+74*u*u,.9,burgundy);
+        point(ctx,45+52*u,4+47*u+74*u*u,.9,midnight);
       }
       ctx.restore();
     }
@@ -119,21 +119,21 @@ function animatePrint() {
       ctx.strokeStyle=j===5?gold:ink;ctx.lineWidth=j===4?4:2;ctx.stroke();
     }
     const hull="M0 -179C65 -93 59 23 31 91Q0 80-31 91C-59 23-65 -93 0-179Z";
-    const enamel=inkRamp(-51,0,51,0,["#bb6145","#ffca7c","#fff1c9","#ffebbc","#ffcf89","#e48b58","#90394b","#380d31"]);
+    const enamel=inkRamp(-51,0,51,0,["#9a671e","#ffcd64","#fff1c9","#ffebbc","#ffce60","#d59223","#215790","#021438"]);
     paint(hull,enamel,ink,2.3);
     ctx.save();
     ctx.clip(paths.get(hull));
     paint("M-28 80Q-65 -58 -2 -167Q-47 -65 -28 80Z","#fff9d0");
-    paint("M0 -166Q45 -91 16 91L53 100L57 -117Z","#70143250");
-    paint("M30 92Q63 -20 25 -143Q76 -71 44 91Z","#ff8767");
-    paint("M-45 51Q0 37 45 51L46 54Q0 41 -46 54Z",burgundy);
-    paint("M-39 67Q0 52 39 67L35 78Q0 64 -35 78Z",redPaint);
+    paint("M0 -166Q45 -91 16 91L53 100L57 -117Z","#002c7350");
+    paint("M30 92Q63 -20 25 -143Q76 -71 44 91Z","#ffc029");
+    paint("M-45 51Q0 37 45 51L46 54Q0 41 -46 54Z",midnight);
+    paint("M-39 67Q0 52 39 67L35 78Q0 64 -35 78Z",bluePaint);
     paint("M-39 78Q0 65 39 78L37 82Q0 71 -37 82Z",ink);
-    paint("M-38 -108Q0 -123 38 -108V-104Q0 -118 -38 -104Z",burgundy);
+    paint("M-38 -108Q0 -123 38 -108V-104Q0 -118 -38 -104Z",midnight);
     // Taper the painted nose into a warm, knife-thin rim light.
-    paint("M0 -183Q30 -156 39 -111Q0 -126 -39 -111Z",redPaint);
+    paint("M0 -183Q30 -156 39 -111Q0 -126 -39 -111Z",bluePaint);
     paint("M-4 -173Q-29 -125 -25 -119L-16 -131Z",cream);
-    paint("M-1 -178Q24 -143 29 -114L36 -111L25 -157Z","#ff8d4a");
+    paint("M-1 -178Q24 -143 29 -114L36 -111L25 -157Z","#7eeaff");
     for(let i=-5;i<=5;i++) {
       for (const y of [49+.27*i*i,58+.24*i*i,-101+.21*i*i]) {
         point(ctx,i*6.7,y+1.1,.96,cream);
@@ -142,7 +142,7 @@ function animatePrint() {
     }
     for(let i=0;i<82;i++) {
       const x=25+repeat(i*.618)*22, y=-136+repeat(i*.39)*218;
-      line("#51113069",.85,x,y,x-.75,y+3+8*repeat(i*.827));
+      line("#00133d69",.85,x,y,x-.75,y+3+8*repeat(i*.827));
     }
     paint(hull,screen);
     ctx.restore();
@@ -150,23 +150,23 @@ function animatePrint() {
     for(let y=-78;y<22;y+=47) {
       const x=-7+3*(y/80)**2;
       point(ctx,x,y,17.8,ink);
-      ring(x,y,16,"#ed9060",2.1);
+      ring(x,y,16,"#ffc034",2.1);
       ring(x,y,16.2,cream,2.7,2.96,2.75);
-      point(ctx,x,y,13.4,"#2a0a28");
-      ring(x,y,12.2,"#672145",1.8,.3,2.2);
+      point(ctx,x,y,13.4,"#010c2c");
+      ring(x,y,12.2,"#106ace",1.8,.3,2.2);
       ring(x,y,10.9,"#fff6d1",1.9,3.5+.27*sin(t*3),.96);
-      point(ctx,x+5,y+7,1.4,"#e0777f");
+      point(ctx,x+5,y+7,1.4,"#4aaeff");
       for(let i=0;i<8;i++) point(ctx,x+16*cos(i*PI/4),y+16*sin(i*PI/4),.72,ink);
     }
     const keel="M-5 34Q21 76 0 151Q-27 85 -5 34Z";
-    paint(keel,inkRamp(-15,0,11,0,["#fec773","#fa2a20","#c9152d","#540b33"]),ink,2);
-    paint("M-5 37Q9 77 0 147Q2 100 -5 37Z",burgundy);
+    paint(keel,inkRamp(-15,0,11,0,["#6cdfff","#149aff","#014cb6","#01215d"]),ink,2);
+    paint("M-5 37Q9 77 0 147Q2 100 -5 37Z",midnight);
     paint("M-6 42Q-18 77 -5 124Q-12 79 -6 42Z",cream);
     paint(keel,screen);
     glint(29,-109,3+11*Math.max(0,sin(t*4))**8);
   }
 
-  function rocket() {
+  function rocket(poster) {
     // Lift under thrust, pitch towards orbit, then clear the atmosphere.
     for (let i=0;i<5;i++) {
       const phase=repeat(t*.43+i*.31);
@@ -179,6 +179,7 @@ function animatePrint() {
     // Leave clear air between the fins and the launch site. The exhaust
     // stays on the previous flight path as the rocket pitches away.
     function flight(at) {
+      if (poster) return {x:565, y:164, pitch:.72, zoom:1.04};
       const lift = ease(at/2.8);
       const exit = unit((at-3.2)/2.1)**2;
       return {
@@ -206,8 +207,8 @@ function animatePrint() {
     ctx.translate(x,y+flutter*(1-ignition));
     ctx.rotate(pitch);
     ctx.scale(zoom,zoom);
-    glow(0,147,100,"#ff7a2e",.65*ignition);
-    for (const [i,color] of ["#ff4b3c","#ff9c30","#ffed94",cream].entries()) {
+    glow(0,147,100,"#ffa200",.65*ignition);
+    for (const [i,color] of ["#ff9300","#ffc535","#ffed94",cream].entries()) {
       ctx.beginPath();
       for (const side of [-1,1]) {
         for (let j=0;j<=32;j++) {
@@ -251,14 +252,17 @@ function animatePrint() {
     }
     ctx.closePath();
     const fold=ctx.createLinearGradient(601,0,601+width,0);
-    for(let i=0;i<=24;i++) fold.addColorStop(i/24,"rgb("+(206+46*cos(i*.31-t*5))+",24,53)");
+    for(let i=0;i<=24;i++) {
+      const light=cos(i*.31-t*5);
+      fold.addColorStop(i/24, `rgb(6,${94+46*light},${200+52*light})`);
+    }
     ctx.fillStyle=fold; ctx.fill(); ctx.strokeStyle=ink; ctx.lineWidth=1.3; ctx.stroke();
     for(const v of [.08,.84]) {
       ctx.beginPath();
       for(let j=0;j<60;j++) ctx.lineTo(602+width*j/60,y(j/60,v));
-      ctx.strokeStyle=v<.5 ? "#ff9568" : "#821434"; ctx.lineWidth=1.8; ctx.stroke();
+      ctx.strokeStyle=v<.5 ? "#72dfff" : "#042564"; ctx.lineWidth=1.8; ctx.stroke();
     }
-    star(ctx,619,y(.12,.45),10,cream);
+    star(ctx,619,y(.12,.45),10,gold);
     for(let i=0;i<65;i++) {
       const u=repeat(t*.25+i*.618);
       const x=262+u*550, py=102+repeat(i*.374)*235-32*sin(u*PI)+6*cos(7*u+i);
@@ -272,25 +276,25 @@ function animatePrint() {
   function desktop() {
     ctx.save();
     ctx.clip(new Path2D("M483 87Q484 77 494 75Q565 51 631 45Q645 43 644 59L635 195Q634 208 623 208L472 215Q458 215 461 198Z"));
-    ctx.fillStyle="#130e2d"; ctx.fillRect(452,36,199,190);
+    ctx.fillStyle="#000b28"; ctx.fillRect(452,36,199,190);
     const power=ease((t-.17)/.36), open=ease((t-.5)/.58);
-    ctx.fillStyle="#bcffcb";
+    ctx.fillStyle="#c8faff";
     ctx.fillRect(557-98*power,135-2*power-99*open,196*power,4*power+198*open);
     if (open>0) {
       ctx.globalAlpha=open;
-      ctx.fillStyle="#1a1430";
+      ctx.fillStyle="#01113f";
       ctx.fillRect(452,36,199,190);
-      glow(556,134,111,"#449e75",.55);
+      glow(556,134,111,"#0065e9",.55);
       ctx.translate(555,134);
       ctx.transform(1,-.09,-.1,1,0,0);
-      gear(ctx,62 * ease((t-.55)/.56),"#90ffa4",t*.48);
+      gear(ctx,62 * ease((t-.55)/.56),"#81ecff",t*.48);
       ctx.fillStyle="#02091e45";
       for(let i=-96;i<=96;i+=3) ctx.fillRect(-102,i,205,.9);
-      ctx.fillStyle="#93ffd72d";
+      ctx.fillStyle="#93eaff2d";
       ctx.fillRect(-104,repeat(t*.65)*205-103,208,9);
     }
     ctx.restore();
-    glow(629,228,12,"#ff4226",power);
+    glow(629,228,12,"#ffb420",power);
     for(let i=0;i<4;i++) {
       const k=repeat(t*1.8-i*.25);
       ctx.globalAlpha=power*(1-k)**2;
@@ -299,11 +303,12 @@ function animatePrint() {
     ctx.globalAlpha=1;
   }
 
-  function fireworks() {
-    const bursts=[[505,107,120,gold],[677,76,78,"#ff5467"],[406,158,72,"#8decd5"],
-      [563,71,96,"#ffc166"],[691,127,63,"#ff84ad"],[474,112,113,"#ffcc63"]];
+  function fireworks(poster) {
+    const bursts=[[505,107,120,gold],[677,76,78,"#43baff"],[406,158,72,"#6bdcff"],
+      [563,71,96,"#ffc166"],[691,127,63,"#b9ecff"],[474,112,113,"#ffcc63"]];
     bursts.forEach(([x,y,r,color],i)=>{
-      const age=repeat((t-firstBurst-i*burstInterval+.84)/(bursts.length*burstInterval))*(bursts.length*burstInterval)-.84;
+      // A long exposure for the poster gathers several shells in one frame.
+      const age=poster ? [.96,.76,.54,.35,.44,1.36][i] : repeat((t-firstBurst-i*burstInterval+.84)/(bursts.length*burstInterval))*(bursts.length*burstInterval)-.84;
       if(age>2.55) return;
       if(age<0) {
         const u=1+age/.84;
@@ -352,7 +357,7 @@ function animatePrint() {
       ring(420,107,51+u*130,i%2?gold:cream,3-2*u,3.24,.99);
     }
     ctx.globalAlpha=1;
-    glint(392,63,7+7*sin(t*6),gold);
+    glint(398,51,7+7*sin(t*6),gold);
     for (const [x,y,dx,dy] of [[330,388,105,-124],[608,102,93,-104]]) {
       const u=repeat(t*.53);
       ctx.globalAlpha=sin(PI*u);
@@ -369,7 +374,7 @@ function animatePrint() {
     paint("M-20 0L-10 -17H10L20 0L10 17H-10Z",gold,ink,2);
     paint("M-20 0L-10 -17H10L6 -11H-7L-14 0Z",cream);
     point(ctx,0,0,11,ink);
-    point(ctx,0,0,8,"#e59659");
+    point(ctx,0,0,8,"#d58d17");
     line(ink,3,-6,0,6,0);
     ctx.restore();
   }
@@ -387,7 +392,7 @@ function animatePrint() {
         else {
           ctx.save();
           ctx.translate(x,y); ctx.scale(s,s); ctx.rotate(i-u*7);
-          paint("M-15 -16H10L16 -10V16H-15Z",red,ink);
+          paint("M-15 -16H10L16 -10V16H-15Z",blue,ink);
           paint("M-10 15V3H10V15ZM-8 -15H8V-6H-8Z",cream);
           paint("M2 -15H6V-7H2Z",ink);
           ctx.restore();
@@ -395,7 +400,7 @@ function animatePrint() {
       } else {
         ctx.globalAlpha=s;
         if(i%12===0) star(ctx,x,y,7,cream);
-        else point(ctx,x,y,1+i%3*.65,i%2 ? gold : "#aaffec");
+        else point(ctx,x,y,1+i%3*.65,i%2 ? gold : "#9ce4ff");
       }
       ctx.globalAlpha=1;
     }
@@ -421,7 +426,7 @@ function animatePrint() {
       }
       ctx.globalAlpha=1;
     }
-    glint(438,39,9+13*Math.max(0,sin(t*6))**4);
+    glint(436,35,9+13*Math.max(0,sin(t*6))**4);
     for(let i=0;i<3;i++) {
       const u=repeat(t*.66+i/3);
       const sx=15+u*376, sy=385-i*11;
@@ -457,40 +462,33 @@ function animatePrint() {
     ctx.globalAlpha=1;
   }
 
-  function observatory() {
-    // Track a small constellation through the convex telescope lens.
+  function telescope() {
+    // Keep the engraved star visible through the moving optical reflections.
     ctx.save();
-    ctx.translate(723,73);
-    ctx.rotate(-.33);
-    ctx.scale(.48,1);
-    ctx.beginPath(); ctx.arc(0,0,43,0,tau); ctx.clip();
-    ctx.fillStyle="#27164a";
-    ctx.fillRect(-44,-44,88,88);
-    const a=t*1.95;
-    for(let i=0;i<44;i++) {
-      const x=repeat(i*.61+t*.09)*104-52, y=repeat(i*.315)*85-42;
-      point(ctx,x,y,i%3*.6+.4,cream);
+    ctx.translate(714,68);
+    ctx.rotate(-.38);
+    ctx.scale(.75,1);
+    for (let i=0;i<3;i++) {
+      const phase=repeat(t*.52+i/3);
+      ctx.globalAlpha=.8*sin(PI*phase);
+      ring(0,0,16+phase*32,"#65cfff",1.6,t+i*2.1,2.4);
     }
-    ring(0,0,31,"#ffbf8cb0",1.5);
-    line("#ffbf8caa",1.2,-43,0,43,0);
-    line("#ffbf8caa",1.2,0,-43,0,43);
-    line("#ffbf8c",2,0,0,42*cos(a),42*sin(a));
-    glint(17*cos(t),16*sin(t),10);
     ctx.restore();
-    glint(690,40,8+6*sin(t*3));
-    for(let i=0;i<9;i++) {
-      const u=repeat(t*.41-i*.042);
-      const x=386+39*i;
-      const y=283+24*sin(i*2);
+    glint(714,68,12+10*sin(t*3.2),gold);
+    glint(589,176,5+7*Math.max(0,cos(t*3.2))**4);
+    for(let i=0;i<7;i++) {
+      const u=repeat(t*.36-i*.055);
+      const x=126+42*i;
+      const y=87+24*sin(i*2);
       ctx.globalAlpha=sin(PI*u)**2;
-      if(i) line("#fff0c899",1,x-39,283+24*sin((i-1)*2),x,y);
-      star(ctx,x,y,7,cream);
+      if(i) line("#a4dfff99",1,x-42,87+24*sin((i-1)*2),x,y);
+      star(ctx,x,y,6,cream);
     }
     ctx.globalAlpha=1;
   }
 
-  const scenes=[rocket,summit,desktop,fireworks,station,cleanup,repairs,crew,observatory];
-  return (context,index,seconds)=>{
+  const scenes=[rocket,summit,desktop,fireworks,station,cleanup,repairs,crew,telescope];
+  return (context,index,seconds,poster=false)=>{
     ctx=context;
     if (index === 0) screen ??= stipple();
     t=seconds;
@@ -504,6 +502,6 @@ function animatePrint() {
       else point(ctx,x,y,.45+sparkle*.7,cream);
     }
     ctx.globalAlpha=1;
-    scenes[index]();
+    scenes[index](poster);
   };
 }

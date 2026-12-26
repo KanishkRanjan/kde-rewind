@@ -102,7 +102,7 @@ th, td { border-bottom: 1px solid var(--line); padding: 10px 9px 10px 0 }
 .methodology p:not(.eyebrow) { max-width: 75ch; margin-top: 18px; color: var(--muted) }
 
 dialog { width: min(480px, 96vw); max-height: 96dvh; border-radius: 0; border: 1px solid #ffffff33; padding: 0; color: var(--paper); text-align: center; background: #0e3057 }
-dialog::backdrop { background: #100616df; backdrop-filter: blur(12px) }
+dialog::backdrop { background: #010b24df; backdrop-filter: blur(12px) }
 body:has(dialog[open]) { overflow: hidden }
 #covers { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:12px }
 #covers button {
@@ -110,9 +110,11 @@ body:has(dialog[open]) { overflow: hidden }
   position:relative;
   width:100%;
   aspect-ratio:16 / 9;
-  background:#071e3c center / cover no-repeat;
+  background:#071e3c;
+  padding:0;
   box-shadow:0 0 0 1px var(--line);
 }
+#covers canvas { display:block; width:100%; height:auto }
 #covers span {
   position:absolute;
   top:31%;
@@ -120,14 +122,14 @@ body:has(dialog[open]) { overflow: hidden }
   font:800 clamp(11px,11cqw,21px)/1 Barlow, sans-serif;
   color:#fff0cf;
   transform:rotate(-4deg);
-  text-shadow:0 1px 3px #210520;
+  text-shadow:0 1px 3px #021039;
 }
 #covers button[aria-pressed=true] { box-shadow:0 0 0 3px #071631, 0 0 0 5px var(--gold) }
 #covers button:hover { transform: translateY(-3px) }
 #enlarge { display: block; width:100%; cursor: zoom-in }
 #preview { width: fit-content; max-width: 95vw; cursor: zoom-out; background: #071631 }
 #proof { display:block; max-width: 100%; max-height: calc(94dvh - 46px); width: auto; height: auto; margin: auto }
-#close-preview { display:block; margin:4px 4px 4px auto; padding:7px 14px; border-radius:3px; background:#1d0d22dc; color:white; font-size:13px }
+#close-preview { display:block; margin:4px 4px 4px auto; padding:7px 14px; border-radius:3px; background:#041333dc; color:white; font-size:13px }
 @media(max-width:760px) {
   .sky { min-height: max(730px,100svh); background-position: 96% bottom; background-image:linear-gradient(#061537 22%,transparent 47%),var(--sky); background-size:100% 100%,auto 78% }
   nav { gap: 14px; font-size: 12px }
@@ -154,7 +156,7 @@ body:has(dialog[open]) { overflow: hidden }
 dialog { overscroll-behavior: contain }
 #card, #preview, #covers button { border-radius: 0 }
 button, a { touch-action: manipulation }
-.skip { position:absolute; top:-100px; left:12px; padding:10px; background:#270c27 }
+.skip { position:absolute; top:-100px; left:12px; padding:10px; background:#021039 }
 .skip:focus { top:10px }
 .search:focus-within { border-color:var(--gold) }
 .pull-list li { content-visibility:auto; contain-intrinsic-size:auto 74px }
@@ -275,14 +277,14 @@ button, a { touch-action: manipulation }
 /* The stage and both film formats share the same illustrated skies. */
 #story {
   --ink:#fff0cf;
-  --night:#250c25;
+  --night:#021039;
   --gutter:clamp(20px,5vw,110px);
   width:100%; height:100dvh; max-width:none; max-height:none; margin:0;
   border:0; padding:0 var(--gutter); color:var(--ink); text-align:left;
   background:var(--sky-color); overflow:hidden; isolation:isolate;
 }
 #story[open] { display:grid; grid-template-rows:auto auto minmax(0,1fr) auto }
-#story::backdrop { background:#260d27; backdrop-filter:none }
+#story::backdrop { background:#021039; backdrop-filter:none }
 #sky-stage, #aperture, #tide { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
 #sky-stage { z-index:-2 }
 #aperture, #tide { z-index:5 }
@@ -303,16 +305,16 @@ button, a { touch-action: manipulation }
   font:700 clamp(14px,min(1.55vw,2.65dvh),31px)/1.35 var(--mono);
   color:var(--accent); text-transform:uppercase; letter-spacing:.055em; text-wrap:balance;
 }
-#chapter::before { content:"◀◀"; display:inline-block; color:#ff516d; margin-right:.7em; letter-spacing:-.15em }
+#chapter::before { content:"◀◀"; display:inline-block; color:#56bcff; margin-right:.7em; letter-spacing:-.15em }
 #headline {
   margin:clamp(14px,2.6dvh,40px) 0 clamp(20px,3.4dvh,52px);
   font:400 clamp(46px,min(6.35vw,11dvh),158px)/1.09 Anton,Impact,sans-serif;
   letter-spacing:.006em; text-transform:uppercase; text-wrap:balance;
-  text-shadow:-.025em .044em #e42b58,-.047em .078em #78214e;
+  text-shadow:-.025em .044em #087bcf,-.047em .078em #083884;
   transform:skew(-4deg); transform-origin:left bottom;
 }
 #story.pr-number #headline { font-size:clamp(68px,min(11.4vw,19dvh),244px) }
-#caption { max-width:35ch; font-size:clamp(17px,min(1.66vw,3dvh),32px); line-height:1.42; letter-spacing:-.018em; text-wrap:pretty; text-shadow:0 2px 8px #1b091d }
+#caption { max-width:35ch; font-size:clamp(17px,min(1.66vw,3dvh),32px); line-height:1.42; letter-spacing:-.018em; text-wrap:pretty; text-shadow:0 2px 8px #031332 }
 #caption:empty, #crew:empty { display:none }
 #crew { margin:0; padding:0; list-style:none; width:min(100%,520px) }
 #crew li { display:flex; align-items:baseline; justify-content:space-between; gap:8px; border-top:1px solid #ffedcc52; padding:.35em 0; font-size:clamp(16px,min(1.6vw,2.8dvh),30px) }
@@ -320,7 +322,7 @@ button, a { touch-action: manipulation }
 .story-bottom { padding:12px 0 max(env(safe-area-inset-bottom),clamp(20px,4dvh,56px)); text-shadow:0 1px 4px var(--night) }
 #position { font:600 14px var(--mono); letter-spacing:.09em }
 #next, #prev { padding:0 1.35em; border-radius:4px; min-height:clamp(44px,6dvh,68px); background:var(--ink); color:var(--night); font-weight:700 }
-#prev { color:var(--ink); background:#250c2599; border:1px solid #fff0cf88 }
+#prev { color:var(--ink); background:#02103999; border:1px solid #fff0cf88 }
 #prev:disabled { visibility:hidden }
 #next:hover { background:var(--accent); text-decoration:none }
 #story[data-page="3"] #copy-block, #story[data-page="7"] #copy-block { padding-right:7vw }

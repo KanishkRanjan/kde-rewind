@@ -445,7 +445,7 @@ window.addEventListener("popstate", restore);
 
 const gold = "#ffce8d";
 const paper = "#fff3dc";
-const lilac = "#dcafe5";
+const azure = "#459fff";
 const tau = Math.PI * 2;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const story = $("story");
@@ -526,11 +526,34 @@ observer.observe($("gear"));
 const motifs = ["Telescope", "Launch", "Summit", "Desktop", "Fireworks", "Station", "Cleanup", "Repairs", "Crew"];
 let cover = 0;
 const illustrations = [];
+const coverArt = [];
+const coverSeconds = { Launch: 2.4, Summit: 2, Cleanup: 1.65, Fireworks: 3.08 };
+const drawForeground = animatePrint();
+
+// Pose the animated subjects once at print resolution, leaving the original
+// sky clear for playback. The picker and both PNG sizes use the same frame.
+function coverFrame(name, image) {
+  if (!(name in coverSeconds)) return image;
+  const canvas = document.createElement("canvas");
+  canvas.width = image.naturalWidth;
+  canvas.height = image.naturalHeight;
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(image, 0, 0);
+  ctx.scale(canvas.width / 768, canvas.height / 432);
+  drawForeground(ctx, sceneNames.indexOf(name), coverSeconds[name], true);
+  return canvas;
+}
+
 function setIllustration(index, src) {
   const image = new Image();
   illustrations[index] = image;
   image.onload = () => {
-    $("covers").children[index].style.backgroundImage = "url(" + src + ")";
+    coverArt[index] = coverFrame(motifs[index], image);
+    const preview = document.createElement("canvas");
+    preview.width = 384;
+    preview.height = 216;
+    preview.getContext("2d").drawImage(coverArt[index], 0, 0, 384, 216);
+    $("covers").children[index].prepend(preview);
     if (cover === index) renderCard();
     if (story.open && paused) paintScene();
   };
@@ -546,27 +569,6 @@ function unavailableCover(index) {
   if (index !== 0) renderCard();
 }
 
-// Defer the extra artwork until the editor or a story opens. Embedded WebPs
-// keep the canvas exportable even when opening the offline copy via file://.
-let requestedArt;
-function loadPanoramas() {
-  if (requestedArt) return requestedArt;
-  requestedArt = new Promise(resolve => {
-    const script = document.createElement("script");
-    script.src = "panoramas.js";
-    script.onload = script.onerror = () => {
-      for (let i = 1; i < motifs.length; i++) {
-        const src = window.rewindPanoramas?.[motifs[i]];
-        if (src) setIllustration(i, src);
-        else unavailableCover(i);
-      }
-      resolve();
-    };
-    document.head.append(script);
-  });
-  return requestedArt;
-}
-
 for (const [index, name] of motifs.entries()) {
   const button = document.createElement("button");
   button.append(element("span", name));
@@ -577,20 +579,21 @@ for (const [index, name] of motifs.entries()) {
     renderCard();
   };
   $("covers").append(button);
+  const src = index === 0 ? window.kdeCover : window.rewindPanoramas?.[name];
+  if (src) setIllustration(index, src);
+  else unavailableCover(index);
 }
-setIllustration(0, window.kdeCover);
 
 function renderCard() {
   if (!selected) return;
-  loadPanoramas();
   if ($("covers").children[cover].disabled) cover = 0;
   [...$("covers").children].forEach((button, i) => button.setAttribute("aria-pressed", i === cover));
   const canvas = $("card");
   const tall = format() === "story";
   $("chosen").textContent = motifs[cover];
   $("dimensions").textContent = tall ? "1080 × 1920 px" : "1080 × 1350 px";
-  const illustration = illustrations[cover];
-  const ready = typeReady && illustration?.naturalWidth > 0;
+  const illustration = coverArt[cover];
+  const ready = typeReady && illustration?.width > 0;
   $("download").disabled = !ready;
   $("enlarge").disabled = !ready;
   if (!ready) {
@@ -696,9 +699,6 @@ function syncStorySound() {
 }
 const bars = document.querySelector(".progress");
 const drawStage = storyStage($("sky-stage"), $("visual"));
-for (const image of backdrops.values()) image.onload = () => {
-  if (story.open && paused) paintScene();
-};
 const tide = $("tide");
 let transition;
 let tideFrame;
@@ -735,7 +735,7 @@ function sweepScene(now) {
   const progress = (now - start) / waveDuration;
   if (progress >= .5 && current !== index) showSlide(index);
   if (progress >= 1) return stopTide();
-  drawTide(tide, palettes[slides[index].artIndex], progress, backwards);
+  drawTide(tide, progress, backwards);
   tideFrame = requestAnimationFrame(sweepScene);
 }
 
@@ -747,7 +747,6 @@ function updatePauseButton() {
 
 function play(author) {
   stopTide();
-  loadPanoramas();
   personal = Boolean(author);
   slides = makeScenes(author);
   bars.replaceChildren(...slides.map(() => document.createElement("i")));
@@ -771,8 +770,8 @@ function showSlide(index, opening = false) {
   const { label: chapter, title: headline, description: caption, artIndex, reviewers } = slides[index];
   story.dataset.page = artIndex;
   story.classList.toggle("pr-number", artIndex === 0 && headline.startsWith("!"));
-  story.style.setProperty("--sky-color", palettes[artIndex][0]);
-  story.style.setProperty("--accent", palettes[artIndex][1]);
+  story.style.setProperty("--sky-color", storyInk.sky);
+  story.style.setProperty("--accent", storyInk.accent);
   $("crew").replaceChildren();
   for (const [name, count] of reviewers ?? []) {
     const row = element("li");

@@ -124,6 +124,8 @@ body:has(dialog[open]) { overflow: hidden }
   transform:rotate(-4deg);
   text-shadow:0 1px 3px #021039;
 }
+#covers span:has(small) { top:25%; text-align:left; font-size:9cqw }
+#covers small { display:block; color:var(--gold); font:700 6.7cqw/1.2 var(--mono); text-transform:uppercase; letter-spacing:.05em }
 #covers button[aria-pressed=true] { box-shadow:0 0 0 3px #071631, 0 0 0 5px var(--gold) }
 #covers button:hover { transform: translateY(-3px) }
 #enlarge { display: block; width:100%; cursor: zoom-in }

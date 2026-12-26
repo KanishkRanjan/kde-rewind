@@ -48,7 +48,7 @@ function drawPoster(canvas, author, tall, illustration, motif) {
     ctx.fillRect(x, y, w, h);
   }
 
-  // All nine panoramas reserve their left-hand sky for the lettering.
+  // All panoramas reserve their left-hand sky for the lettering.
   const horizon = tall ? 710 : 550;
   const bleed = { Telescope: tall ? 28 : 56, Summit: 34, Launch: 18, Desktop: 12 };
   const fireworksFeed = motif === "Fireworks" && !tall;
@@ -61,7 +61,10 @@ function drawPoster(canvas, author, tall, illustration, motif) {
   // Offset ink layers and a slightly sloping baseline form the cover lettering.
   ctx.save();
   // Allow space for the fireworks, crew and other silhouettes near the center.
-  const titleScale = { Fireworks: .74, Crew: .81, Repairs: .87, Station: .9, Cleanup: .84 };
+  const titleScale = {
+    Fireworks: .74, Crew: .81, Repairs: .87, Station: .9, Cleanup: .84,
+    Stargazer: .68, Coder: .81, Explorer: .88,
+  };
   ctx.translate(left, horizon * .15);
   ctx.scale(titleScale[motif] ?? 1, 1);
   ctx.rotate(-.055);
@@ -223,6 +226,6 @@ function drawPoster(canvas, author, tall, illustration, motif) {
   star(ctx, left + 16, footer - 11, 19, gold, 8);
   text("#KDERewind", left + 48, footer, tall ? 36 : 30, cream, "left", 480, "Arial");
   label("THROUGH " + dateLabel(snapshot.cutoff).toUpperCase(), right, footer, tall ? 26 : 23, cream, "right");
-  description.push(heading, months.map((month, i) => month + " " + author.months[i]).join(", "));
+  description.push(coverLabel(motif) + " illustration", heading, months.map((month, i) => month + " " + author.months[i]).join(", "));
   canvas.setAttribute("aria-label", description.join(". "));
 }

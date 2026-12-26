@@ -10,7 +10,7 @@ Import this repository as a **new project** using the **Other** framework preset
 
 Run `python3 -m http.server 8751 --bind 127.0.0.1` from this directory. Open [the homepage](http://127.0.0.1:8751/) or [a contributor example](http://127.0.0.1:8751/?user=kanishkranjan#contributor).
 
-The player supports pause, replay, arrow keys and Escape. Reduced motion starts paused. The nine covers are available in Feed (1080 × 1350) and Story (1080 × 1920) sizes. A shared link preserves the username, format and cover. Videos omit the crew and approvals received. They include approvals given when available.
+The player supports pause, replay, arrow keys and Escape. Reduced motion starts paused. The twelve covers are available in Feed (1080 × 1350) and Story (1080 × 1920) sizes. A shared link preserves the username, format and cover. Videos omit the crew and approvals received. They include approvals given when available.
 
 Video encoding runs locally using WebCodecs on localhost or HTTPS. Choose music and effects or silent output. The browser selects H.264 and AAC in an MP4 when supported, with a WebM fallback. No media upload is required.
 
@@ -37,3 +37,7 @@ The script rate-limits public API calls, verifies each date range against Invent
 ## Assets
 
 The original retro score and effects are bundled locally. The illustrations combine screen-printed panoramas and animated Canvas 2D drawing. The bundled Anton and Barlow Condensed ExtraBold fonts use the SIL Open Font License. The browser bundle of [Mediabunny 1.66.8](https://registry.npmjs.org/mediabunny/-/mediabunny-1.66.8.tgz) is unmodified and distributed under MPL 2.0. License files are included.
+
+The static poster picker includes three Konqi variations, Stargazer, Coder and Explorer. Each has its own link and PNG export. The nine animated scenes keep their original illustrations.
+
+The Konqi illustrations in `konqi.js` adapt [Tyson Tan’s 2013 character design](https://commons.wikimedia.org/wiki/File:Konqui.png) into new blue-and-gold screenprints using image generation. The adaptations are available under the [GNU LGPL version 2.1](Konqi-LGPL-2.1.txt) or later, without warranty.

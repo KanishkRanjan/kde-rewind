@@ -523,7 +523,12 @@ function animateGear(time) {
 emblem(0);
 observer.observe($("gear"));
 
-const motifs = ["Telescope", "Launch", "Summit", "Desktop", "Fireworks", "Station", "Cleanup", "Repairs", "Crew"];
+const konqiCovers = window.konqiCovers ?? {};
+const motifs = [
+  "Telescope", "Launch", "Summit", "Desktop", "Fireworks", "Station", "Cleanup", "Repairs", "Crew",
+  ...Object.keys(konqiCovers),
+];
+const coverLabel = name => konqiCovers[name] ? "Konqi · " + name : name;
 let cover = 0;
 const illustrations = [];
 const coverArt = [];
@@ -571,15 +576,17 @@ function unavailableCover(index) {
 
 for (const [index, name] of motifs.entries()) {
   const button = document.createElement("button");
-  button.append(element("span", name));
-  button.title = name;
-  button.setAttribute("aria-label", name);
+  const label = element("span", name);
+  if (konqiCovers[name]) label.prepend(element("small", "Konqi"));
+  button.append(label);
+  button.title = coverLabel(name);
+  button.setAttribute("aria-label", button.title);
   button.onclick = () => {
     cover = index;
     renderCard();
   };
   $("covers").append(button);
-  const src = index === 0 ? window.kdeCover : window.rewindPanoramas?.[name];
+  const src = index === 0 ? window.kdeCover : konqiCovers[name] ?? window.rewindPanoramas?.[name];
   if (src) setIllustration(index, src);
   else unavailableCover(index);
 }
@@ -590,7 +597,7 @@ function renderCard() {
   [...$("covers").children].forEach((button, i) => button.setAttribute("aria-pressed", i === cover));
   const canvas = $("card");
   const tall = format() === "story";
-  $("chosen").textContent = motifs[cover];
+  $("chosen").textContent = coverLabel(motifs[cover]);
   $("dimensions").textContent = tall ? "1080 × 1920 px" : "1080 × 1350 px";
   const illustration = coverArt[cover];
   const ready = typeReady && illustration?.width > 0;

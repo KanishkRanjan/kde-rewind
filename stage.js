@@ -43,21 +43,48 @@ function storyStage(canvas, visual, view) {
     ctx.fillStyle = sky;
     ctx.fillRect(0,0,w,h);
 
-    // In portrait, frame the subject above the statistic. In landscape
-    // extend the printed horizon behind the text all the way to the rail.
-    const base = portrait ? bounds.top + bounds.height : h;
-    const maxHeight = portrait ? bounds.height : h - Math.min(86,h * .105);
-    const height = Math.min(maxHeight, w * (portrait ? 1.12 : .73));
-    const width = portrait ? Math.max(w, Math.min(height * 1.78, w * (framing[index] ?? 1.8)))
-      : Math.min(w, height * 2.18);
-    const left = w - width;
-    const top = base - height;
+    // The subjects occupy the right side of each print. Crop the empty
+    // left sky first, then extend the sky instead of clipping a face or flag.
     const image = sceneArt(index);
+    const aspect = image?.naturalWidth ? image.naturalWidth / image.naturalHeight : 16 / 9;
+    const headroom = Math.min(86, h * .115);
+    const telescope = !view && index === 8;
+    const cropLimit = w * (framing[index] ?? 1.8);
+    let width, height;
+    if (view) {
+      // Video exports keep their original fixed framing.
+      height = Math.min(bounds.height, w * 1.12);
+      width = Math.max(w, Math.min(height * 1.78, cropLimit));
+    } else {
+      // Reserve the controls before scaling. Keep wide subjects out of
+      // the headline on square displays and crop left sky on phones.
+      const available = portrait ? bounds.height : h - headroom;
+      const landscapeWidth = index === 7 ? 1.04 : telescope ? 1.07 : 1.18;
+      width = Math.min(available * aspect, portrait ? cropLimit : w * landscapeWidth);
+      height = width / aspect;
+    }
+    const left = w - width;
+    // Share spare height above and below the print in near-square windows.
+    // The foreground fades into the navigation area instead of ending in a seam.
+    const lift = portrait ? 0 : Math.max(0, h - headroom - height) * .60;
+    const base = portrait ? bounds.top + bounds.height : h - lift;
+    const top = base - height;
     if (image?.naturalWidth && height > 0) {
       ctx.save();
       ctx.translate(left, top);
-      ctx.scale(width / 768, height / 432);
-      ctx.drawImage(image, 0, 0, 768, 432);
+      ctx.scale(width / 768, view ? height / 432 : width / 768);
+      ctx.drawImage(image, 0, 0, 768, view ? 432 : 768 / aspect);
+      if (telescope) {
+        // The source print cuts through the sun at its top edge. Trim the
+        // exposed corners along the disc's curve, clear of the lens at x=714.
+        ctx.fillStyle = sky;
+        ctx.beginPath();
+        ctx.moveTo(492, -1);
+        ctx.lineTo(492, 17);
+        ctx.quadraticCurveTo(579, -13, 666, 17);
+        ctx.lineTo(666, -1);
+        ctx.fill();
+      }
       subjects(ctx, index, clock);
       ctx.restore();
     }
@@ -68,8 +95,26 @@ function storyStage(canvas, visual, view) {
       ctx.fillStyle = gradient;
       ctx.fillRect(0,0,w,h);
     }
-    shade(0,top,0,height*.10,[[0,sky],[1,sky+"00"]]);
-    if (left > 0) shade(left,0,width*.23,0,[[0,sky],[1,sky+"00"]]);
+    shade(0,top,0,height*(telescope ? .01 : .10),[[0,sky],[1,sky+"00"]]);
+    if (lift > 0) {
+      const fade = Math.min(height * .17, lift * 1.8);
+      shade(0,base-fade,0,fade,[[0,sky+"00"],[1,sky]]);
+    }
+    if (left > 0) {
+      shade(left,0,width*.23,0,[[0,sky],[1,sky+"00"]]);
+      // Continue the star field through the extra space on wide displays.
+      ctx.save();
+      ctx.fillStyle = "#cce9ff";
+      for (let i = 1; i <= Math.ceil(left * h / 7500); i++) {
+        const x = (i * .618034 % 1) * (left + width * .12);
+        const y = (i * .414214 % 1) * h;
+        ctx.globalAlpha = .35 + .18 * Math.sin(i + clock);
+        ctx.beginPath();
+        ctx.arc(x, y, .7 + (i % 4) * .23, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
     if (portrait) {
       // A three-color print edge connects art and copy without a box.
       for (const [i,color] of ["#169ef2",accent,sky].entries()) {

@@ -131,9 +131,10 @@ const soundtrack = (() => {
 
   function label() {
     const button = document.getElementById("sound");
-    button.setAttribute("aria-label", enabled ? "Mute sound" : "Enable sound");
-    button.title = enabled ? "Mute sound" : "Enable sound";
-    button.dataset.muted = !enabled;
+    const audible = enabled && (!context || context.state === "running");
+    button.title = audible ? "Mute sound" : "Enable sound";
+    button.setAttribute("aria-label", button.title);
+    button.dataset.muted = !audible;
   }
 
   // Unlock audio during the user's play/toggle gesture. Decoding may finish
@@ -141,8 +142,17 @@ const soundtrack = (() => {
   async function unlock() {
     if (!enabled) return;
     try {
-      context ??= new AudioContext();
-      await Promise.all([context.resume(), load()]);
+      if (!context || context.state === "closed") {
+        context = new AudioContext();
+        context.onstatechange = () => {
+          label();
+          if (context.state === "running") syncStorySound();
+        };
+      }
+      const resumed = context.resume();
+      label();
+      await Promise.all([resumed, load()]);
+      label();
       syncStorySound();
     } catch {
       enabled = false;
@@ -168,7 +178,9 @@ const soundtrack = (() => {
 
   label();
   document.getElementById("sound").onclick = () => {
-    enabled = !enabled;
+    // A browser may leave resume() pending until a new tap. In that
+    // case the speaker button should retry immediately instead of muting.
+    enabled = !enabled || (context != null && context.state !== "running");
     try { localStorage.setItem("kde-rewind-sound", enabled ? "on" : "off"); } catch {}
     label();
     if (enabled) unlock();

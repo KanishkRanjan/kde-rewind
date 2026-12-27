@@ -109,7 +109,7 @@ function communityProfile(focus, login, data) {
   return {
     ...data, login, focus, measures: measures.filter(([n]) => n > 0), total, peak,
     peakLabel: peaks.length > 2 ? peaks.length + " months" : peaks.join(" · "),
-    unit: forum ? "post" : "action",
+    unit: forum ? "message" : "action",
     source: sources[focus].label,
     coverage: (data.complete ? "" : "Partial history · ") + "Through " + dateLabel(data.cutoff) + " UTC",
   };
@@ -125,7 +125,7 @@ function focusScenes(person) {
     return [
       scene(0, "Your year across KDE", noun(days, "active day"), coverage),
       inventDays != null && scene(4, "KDE Invent", noun(inventDays, "active day"), changes.length ? changes.join(" and ") + "." : "Public activity across KDE Invent."),
-      forum?.total && scene(6, "KDE Discuss", noun(forum.items, "discussion"), breakdown(forum)),
+      forum?.total && scene(6, "KDE Discuss", noun(forum.items, "thread"), breakdown(forum)),
       bugs?.total && scene(5, "Bug triage", noun(bugs.items, "bug report"), breakdown(bugs)),
       ...(shared ? [scene(7, "Across communities", noun(shared, "shared day"), "You contributed on two or more platforms on the same UTC day.")] : []),
       scene(1, "Peak activity", peakLabel, noun(peak, "active day") + " per peak month."),
@@ -134,16 +134,16 @@ function focusScenes(person) {
   }
   const forum = person.focus === "discuss";
   const { replies, topics, comments, filed, updates } = person.counts;
-  const reach = noun(person.items, forum ? "discussion" : "bug report");
-  const scenes = [scene(0, source + " · 2026", reach, coverage)];
-  if (replies) scenes.push(scene(6, "Keeping the conversation going", number.format(replies) + (replies === 1 ? " reply" : " replies"), "You took time to write back on KDE Discuss."));
+  const reach = noun(person.items, forum ? "thread" : "bug report");
+  const scenes = [scene(0, source + " · 2026", reach, forum ? breakdown(person) + " · " + coverage : coverage)];
+  if (replies) scenes.push(scene(6, "Keeping the conversation going", number.format(replies) + (replies === 1 ? " reply" : " replies"), "You wrote back on KDE Discuss."));
   if (topics) scenes.push(scene(4, "Starting the conversation", noun(topics, "topic"), topics === 1 ? "You started a new conversation." : "You started new conversations."));
   if (filed) scenes.push(scene(4, "Reporting bugs", noun(filed, "report"), "You put what you found on the KDE bug tracker."));
   if (comments) scenes.push(scene(6, "Following up", noun(comments, "comment"), "You left feedback on KDE bug reports."));
   if (updates) scenes.push(scene(5, "Sorting through reports", noun(updates, "triage update"), "You updated report details or changed their status."));
   scenes.push(scene(1, "Peak activity", peakLabel, noun(peak, unit) + (person.months.filter(n => n === peak).length > 1 ? " in each peak month." : " that month.")));
   scenes.push(scene(3, "Thank you, " + contributorLabel(person), noun(days, "active day"),
-    (forum ? "You made time for " : "You contributed to ") + reach + (forum ? " on KDE Discuss." : " on KDE Bugzilla.") + (person.complete ? "" : " · Partial history")));
+    (forum ? breakdown(person) : "You contributed to " + reach + " on KDE Bugzilla.") + (person.complete ? "" : " · Partial history")));
   return scenes;
 }
 
@@ -185,6 +185,8 @@ async function lookupCommunity(raw, navigate) {
   status.textContent = combined ? "Checking your selected accounts…" :
     forum ? "Reading public posts…" : "Checking public bug histories…";
   try {
+    // Resume Web Audio inside the submit gesture, before any network wait.
+    if (navigate && !reduced.matches) soundtrack.unlock();
     const profile = combined ? await combinedProfile(inventLogin, discussLogin, user, request.signal)
       : communityProfile(focus, login, await readSource(focus, user, request.signal));
     if (request.signal.aborted) return;
@@ -289,7 +291,7 @@ async function combinedProfile(login, discussLogin, email, signal) {
     platforms, coverageDates, unit: "active day",
     measures: [
       code && (merged ? [merged, "merged MR", "merged MRs"] : approvals ? [approvals, "approval", "approvals"] : [code.days, "Invent day", "Invent days"]),
-      forum && [forum.total, "Discuss post", "Discuss posts"],
+      forum && [forum.items, "Discuss thread", "Discuss threads"],
       bugs && [bugs.items, "bug report", "bug reports"],
     ].filter(metric => metric && metric[0] > 0),
   };

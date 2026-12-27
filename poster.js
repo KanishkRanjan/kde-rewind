@@ -175,6 +175,7 @@ function drawPoster(canvas, author, tall, illustration, motif) {
       author.focus === "combined" ? ["SHARED DAYS", number.format(author.shared), "Active on 2+ platforms"] :
       author.focus === "triage" && author.measures.length > 3 ?
         ["REPORTS FILED", number.format(author.counts.filed), "New bugs reported"] :
+      author.focus === "discuss" ? ["TOTAL MESSAGES", number.format(author.total), "Topics + replies"] :
       ["TOTAL " + author.unit.toUpperCase() + "S", number.format(author.total), author.source],
       ["PEAK ACTIVITY", author.peakLabel, number.format(author.peak) + " " + author.unit + (author.peak === 1 ? "" : "s") + (author.months.filter(n => n === author.peak).length > 1 ? " each" : " that month")],
     ];
@@ -225,7 +226,7 @@ function drawPoster(canvas, author, tall, illustration, motif) {
   const max = Math.max(...author.months, 1);
   const peaks = months.filter((_, i) => author.months[i] === max);
   const peakLabel = peaks.length > 2 ? peaks.length + " MONTHS" : peaks.join(" + ");
-  const heading = community ? "Monthly " + author.unit + "s" : reviewOnly ? "Approved MRs by merge month" : "Monthly merges";
+  const heading = author.focus === "discuss" ? "Topics + replies" : community ? "Monthly " + author.unit + "s" : reviewOnly ? "Approved MRs by merge month" : "Monthly merges";
   const y = graph + (tall ? 66 : 44);
   label(heading.toUpperCase(), left, y, tall ? 32 : 28, cream, "left", 550);
   const unit = community ? author.unit.toUpperCase() : "MR";

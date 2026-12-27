@@ -383,6 +383,11 @@ button, a { touch-action: manipulation }
   #story { --gutter:5vw }
   #scene { grid-template-columns:100%; grid-template-rows:minmax(0,1fr) auto; text-align:center }
   #visual { grid-column:1; height:100%; min-height:16dvh }
+  /* Keep the whole keyboard in frame and center the print and caption together. */
+  #story[data-page="2"] #scene, #story[data-page="8"] #scene {
+    grid-template-rows:minmax(0, min(81vw, 48dvh)) auto;
+    align-content:center;
+  }
   #copy-block, #story[data-page="7"] #copy-block, #story[data-page="3"] #copy-block { grid-row:2; padding:3dvh 0 2dvh }
   #chapter { font-size:clamp(13px,min(3.65vw,2.1dvh),22px) }
   #headline { font-size:clamp(35px,min(10.5vw,6.6dvh),92px); margin:1.4dvh auto 1.8dvh; transform-origin:center }

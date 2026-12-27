@@ -117,7 +117,7 @@ async function profileActivity(login, through, mergeDays) {
   await Promise.all(Array.from({ length: 4 }, inspectDays));
 
   const complete = calendarCoversYear && detailsComplete && offset === candidates.length;
-  return { login: user.username, through, days: dates.size, complete };
+  return { login: user.username, through, days: dates.size, dates: [...dates], complete };
 }
 
 export async function GET(request) {
@@ -130,6 +130,7 @@ export async function GET(request) {
     const { cutoff, byAuthor } = await mergeIndex();
     const activity = await profileActivity(login, cutoff, byAuthor.get(login));
     if (!activity) return Response.json({ error: "Invent account not found" }, { status: 404 });
+    if (params.get("dates") !== "1") delete activity.dates;
     return Response.json(activity, {
       headers: { "Cache-Control": "public, max-age=300",
         "Vercel-CDN-Cache-Control": activity.complete ? "public, s-maxage=86400" : "public, s-maxage=300" },

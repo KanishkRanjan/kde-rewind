@@ -16,6 +16,7 @@
   <script defer src="telescope.js?v=blue"></script>
   <script defer src="motion.js?v=blue"></script>
   <script defer src="stage.js?v=blue"></script>
+  <script defer src="focus.js"></script>
   <script defer src="poster.js?v=activity"></script>
   <script defer src="sound.js?v=transition"></script>
   <script defer src="app.js?v=activity"></script>
@@ -41,9 +42,33 @@
         <h1 id="title">KDE Rewind</h1>
         <p class="lede">Your 2026 across KDE projects</p>
         <form id="lookup" action="index.html">
-          <label for="user">KDE Invent username or URL</label>
-          <div class="search"><input id="user" name="user" placeholder="Invent username or URL" autocomplete="off" autocapitalize="none" spellcheck="false" required><button class="button primary">Play my year <span aria-hidden="true">▶</span></button></div>
+          <p id="focus-help">Where did you contribute?</p>
+          <div id="focus-picker" role="group" aria-labelledby="focus-help">
+            <button type="button" data-focus="invent" aria-pressed="true" aria-controls="invent-account">Invent</button>
+            <button type="button" data-focus="discuss" aria-pressed="false" aria-controls="discuss-account">Discuss</button>
+            <button type="button" data-focus="triage" aria-pressed="false" aria-controls="triage-account">Bug triage</button>
+          </div>
+          <div id="fields">
+            <label class="field">
+              <span>Invent</span>
+              <input id="invent-account" aria-label="Invent username or URL" placeholder="Username or profile URL" autocomplete="off" autocapitalize="none" spellcheck="false">
+            </label>
+            <label class="field" hidden>
+              <span>Discuss</span>
+              <input id="discuss-account" aria-label="Discuss username or URL" placeholder="Username or profile URL" autocomplete="off" autocapitalize="none" spellcheck="false" disabled>
+            </label>
+            <label class="field" hidden>
+              <span>Bugzilla</span>
+              <input id="triage-account" type="email" aria-label="Bugzilla email" placeholder="Account email" autocomplete="off" spellcheck="false" disabled>
+            </label>
+            <label class="field" hidden>
+              <span>Card name</span>
+              <input id="triage-name" maxlength="32" aria-label="Display name (optional)" placeholder="Display name (optional)" autocomplete="off" disabled>
+            </label>
+          </div>
+          <p class="hint" id="email-note" hidden>Your email stays off your card and video.</p>
           <p class="hint" id="examples"></p>
+          <button class="button primary">Play my year <span aria-hidden="true">▶</span></button>
           <p id="lookup-status" class="hint" role="status"></p>
         </form>
         <button class="text" id="community-play">▶ &nbsp; Watch the community rewind</button>
@@ -115,6 +140,7 @@
         <div class="card-panel"><button id="enlarge" aria-label="Enlarge contributor card"><canvas id="card" width="1080" height="1350" role="img"></canvas></button></div>
         <div class="contributor-details">
           <div id="standing"></div>
+          <p class="hint" id="focus-coverage" hidden></p>
           <div class="activity-days" aria-live="polite">
             <div><strong id="active-days">—</strong><span>Active days on Invent</span></div>
             <div><strong id="merge-days">—</strong><span>Days with a merge</span></div>
@@ -192,6 +218,9 @@
 
     <section id="method" class="wrap section methodology" aria-labelledby="method-title">
       <p class="eyebrow">METHODOLOGY</p><h2 id="method-title">What counts</h2>
+      <p>Discuss counts public topics and replies across KDE Discuss, including support conversations. Bug triage counts reports filed, comments and changes to status, resolution, product, component, priority, severity, keywords, assignee or version. Multiple fields changed together count once. Both use UTC dates in 2026 through the day shown on the card.</p>
+      <p>Select two or three sources to combine accounts automatically. The story and card show your Invent handle if supplied, otherwise your Discuss handle. A day with activity on multiple platforms counts once in the monthly chart and once as a shared day. Invent uses the snapshot cutoff. Discuss and Bugzilla use the latest available dates in 2026.</p>
+      <p>Discuss covers up to 40 pages of recent posts. Bug triage checks the 200 most recently updated matching public reports. Larger histories are marked partial. Your Bugzilla email is used for the lookup and stays off the card and video.</p>
       <p>This unofficial recap counts public merge requests (MRs) merged on <a href="https://invent.kde.org/">KDE Invent</a> during 2026 through the date above. It includes all target branches in the <a href="https://projects.kde.org/api/v1/projects">KDE project registry</a>. Backports with their own MR count separately. Dates use UTC.</p>
       <p>Merge rankings and line statistics use the MR snapshot. Community totals include automation. Contributor ranks exclude known bots and deleted accounts. Equal counts share a rank.</p>
       <p>Approvals count distinct merged requests approved by each account at snapshot time. Self-approvals and comments are excluded. Approval-only profiles chart the merge date of each approved request. Days with a merge counts distinct UTC dates when an MR you authored landed.</p>

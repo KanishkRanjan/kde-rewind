@@ -37,7 +37,7 @@ a:hover, .text:hover { color: var(--gold) }
 .brand { font-weight: 700; letter-spacing: -.04em; font-size: 18px }
 
 nav { display: flex; gap: 32px; font-size: 14px }
-.hero { text-align: center; flex: 1; display: grid; place-items: center; padding-bottom: max(165px, 23vh) }
+.hero { text-align: center; flex: 1; display: grid; place-items: start center; padding-top: max(0px, calc((100svh - 940px) * .4)); padding-bottom: max(220px, 25vh) }
 .intro { width: 100% }
 #gear { width: min(252px, 27vh, 65vw); display: block; margin: auto; height: auto }
 h1, h2, .stats strong { font: 400 clamp(58px,9.7vw,136px)/1 Georgia,serif; letter-spacing: -.068em }
@@ -46,12 +46,52 @@ h1 {
   letter-spacing:.005em; text-transform:uppercase; transform:skew(-5deg);
   text-shadow:-.024em .04em #087bcf,-.05em .078em #083884;
 }
-.lede { font-size: clamp(17px,1.65vw,23px); margin: 23px auto 25px; letter-spacing: -.025em }
-#lookup { width: min(535px,100%); margin: auto }
-#lookup label { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden }
-.search { display: flex; padding: 6px; background: #04112bd9; border: 1px solid #7ebbf3cc; border-radius: 40px; box-shadow: 0 8px 40px #020b2345 }
-.search input { background: none; min-width: 0; flex: 1; border: none; padding: 0 15px; font-size: 15px; border-radius: 30px }
-.search input::placeholder { color: var(--muted) }
+.lede { font-size: clamp(17px,1.65vw,23px); margin: 18px auto 20px; letter-spacing: -.025em }
+#lookup { width:min(454px,100%); margin:auto }
+#focus-help { margin:0 0 13px; color:#d3e6ff; font-size:15px }
+#focus-picker { display:flex; justify-content:center; gap:clamp(6px,2vw,12px); margin:0 auto 20px }
+#focus-picker button {
+  display:flex; align-items:center; justify-content:center; gap:clamp(6px,2vw,10px);
+  padding:0 clamp(9px,3vw,20px); height:43px; border:1px solid #659dd3aa; border-radius:30px;
+  font:800 clamp(16px,4.6vw,20px)/1 Barlow,sans-serif; white-space:nowrap;
+  color:#d2e5fc; background:#071936cc;
+}
+#focus-picker button::after {
+  content:""; width:12px; height:12px; background:linear-gradient(currentColor 0 0) center/100% 2px no-repeat,
+  linear-gradient(currentColor 0 0) center/2px 100% no-repeat; color:#89ceff;
+}
+#focus-picker button[aria-pressed=true] {
+  color:#fff3d8; background:#10468a; border-color:#8bceff; box-shadow:inset 0 -3px #07295866;
+}
+#focus-picker button[aria-pressed=true]::after {
+  width:10px; height:5px; margin:0 1px 4px; background:none; border:solid var(--gold);
+  border-width:0 0 2px 2px; transform:rotate(-45deg);
+}
+#focus-picker button:hover { border-color:var(--gold) }
+#lookup-status { color:var(--gold) }
+#fields { display:grid; gap:12px }
+.field:not([hidden]) {
+  display:flex; align-items:center; min-width:0; padding:0 20px 0 0;
+  background:#041532f2; border:1px solid #77baffb3; border-radius:40px;
+  box-shadow:inset 0 3px 12px #0004,0 3px 0 #0010336b;
+}
+.field span {
+  position:relative; flex:0 0 clamp(90px,24vw,115px); padding-right:5px;
+  font:800 clamp(17px,4.8vw,20px)/1.35 Barlow,sans-serif; color:#ffedc7;
+}
+.field span::after {
+  content:""; position:absolute; right:-5px; top:calc(50% - 6px); width:10px; height:12px;
+  background:#88caff; clip-path:polygon(50% 0,62% 37%,100% 50%,62% 63%,50% 100%,38% 63%,0 50%,38% 37%);
+}
+.field input { flex:1; min-width:0; height:52px; padding:0 0 0 22px; background:none; border:none; font-size:16px; caret-color:var(--gold) }
+.field input::placeholder { color:var(--muted); opacity:1; font-size:clamp(13px,3.7vw,15px) }
+.field:hover { border-color:#9dd5ff }
+.field:focus-within { border-color:var(--gold); box-shadow:0 0 0 3px #ffca611c }
+.field:focus-within span::after { background:var(--gold); transform:rotate(90deg) scale(1.35) }
+.field input:focus-visible { outline:none }
+#lookup .primary { width:100%; margin-top:18px; font-size:15px; padding:13px 26px; box-shadow:0 3px #b87222 }
+#lookup .primary:disabled { cursor:default }
+#lookup .hint { text-shadow:0 1px 4px #021024 }
 .button { border-radius: 40px; padding: 13px 22px; font-size: 14px; font-weight: 650; border: 1px solid var(--line) }
 .primary { background: var(--gold); color: #061630 }
 .primary:hover { background: #ffe0ab }
@@ -133,20 +173,19 @@ body:has(dialog[open]) { overflow: hidden }
 #proof { display:block; max-width: 100%; max-height: calc(94dvh - 46px); width: auto; height: auto; margin: auto }
 #close-preview { display:block; margin:4px 4px 4px auto; padding:7px 14px; border-radius:3px; background:#041333dc; color:white; font-size:13px }
 @media(max-width:760px) {
-  .sky { min-height: max(730px,100svh); background-position: 96% bottom; background-image:linear-gradient(#061537 22%,transparent 47%),var(--sky); background-size:100% 100%,auto 78% }
+  .sky { min-height: max(730px,100svh); background-position: 96% bottom; background-image:linear-gradient(#061537 25%,transparent 52%),var(--sky); background-size:100% 100%,auto 64% }
   nav { gap: 14px; font-size: 12px }
   nav a:last-child { display: none }
   .mast { flex-wrap: wrap; gap: 6px }
   .brand { font-size: 15px }
   #community-play { text-shadow:0 1px 4px #031531,0 0 10px #031531 }
-  .hero { padding-bottom: max(195px,28vh) }
-  .search input::placeholder { font-size:13px }
-  .search .button { padding-inline:12px }
-  @media (max-width:370px) { .search .button span { display:none } .search input::placeholder { font-size:12px } }
+  .hero { padding-bottom: max(240px,29svh) }
+  .sky:has(#triage-account:enabled) { background-size:100% 100%,auto 55% }
+  #gear { width:min(210px,23svh,58vw) }
   h1 { font-size: clamp(42px,14.5vw,90px); text-wrap: balance }
   .lede { margin: 18px 0 23px; font-size: 16px }
   .button { font-size: 13px; padding: 12px 15px }
-  .search input { padding-inline: 9px; font-size: 16px }
+  .field input { height:46px }
   .section-head { align-items: start; flex-direction: column }
   .community-grid, .result-grid { grid-template-columns: 1fr; gap: 30px }
   .section { padding-block: 38px }
@@ -160,7 +199,6 @@ dialog { overscroll-behavior: contain }
 button, a { touch-action: manipulation }
 .skip { position:absolute; top:-100px; left:12px; padding:10px; background:#021039 }
 .skip:focus { top:10px }
-.search:focus-within { border-color:var(--gold) }
 .pull-list li { content-visibility:auto; contain-intrinsic-size:auto 74px }
 #impact, .history { margin-top: 38px }
 #impact h3, .history h3 { font: 34px Georgia,serif; letter-spacing:-.04em; margin: 0 0 16px }
@@ -244,10 +282,16 @@ button, a { touch-action: manipulation }
 #impact small { color:#a5e1c7; font:12px var(--mono) }
 #impact small::before { content:"✦ " }
 @media (prefers-reduced-motion:no-preference) {
-  .search .primary { transition:background .18s, box-shadow .18s }
-  .search .primary:hover { box-shadow:0 0 26px #ffb35a4d }
-  .search .primary span { display:inline-block; transition:transform .18s }
-  .search .primary:hover span { transform:translateX(3px) }
+  #focus-picker button { transition:background .18s, border-color .18s }
+  #focus-picker button::after { transition:transform .2s ease-out }
+  .field { transition:border-color .18s, box-shadow .18s }
+  .field span::after { transition:transform .26s, background .18s }
+  .field:not([hidden]) { animation:field-arrive .23s ease-out }
+  @keyframes field-arrive { from { opacity:0; transform:translateY(-6px) } }
+  #lookup .primary { transition:background .18s, box-shadow .18s }
+  #lookup .primary:hover { box-shadow:0 0 26px #ffb35a4d }
+  #lookup .primary span { display:inline-block; transition:transform .18s }
+  #lookup .primary:hover span { transform:translateX(3px) }
 }
 
 #leaderboard { scroll-margin-top:28px; margin-top: 46px; padding-bottom:30px; border-bottom:1px solid var(--line) }
@@ -411,3 +455,8 @@ button, a { touch-action: manipulation }
   #moment { font-size:12px }
   .audio-option { font-size:14px }
 }
+
+#contributor[data-source] :is(.activity-days,.history,#line-summary,#impact) { display:none }
+#contributor[data-source] #standing { margin-bottom:12px }
+#focus-coverage { margin-bottom:20px; line-height:1.5 }
+#focus-coverage[hidden],#copy[hidden] { display:none }

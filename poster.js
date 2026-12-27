@@ -13,12 +13,13 @@ function drawPoster(canvas, author, tall, illustration, motif) {
   const left = 54;
   const right = 1080 - left;
   const { stats, pulls, mergeDays, activeDays } = author;
-  const reviewOnly = !pulls.length;
-  const handle = "@" + author.login;
+  const community = Boolean(author.focus);
+  const reviewOnly = !community && !pulls.length;
+  const handle = contributorLabel(author);
   const rank = reviewOnly ? author.reviewRank : author.rank;
   const population = reviewOnly ? reviewLeaders.length : authors.size;
   const rankName = reviewOnly ? "Approval rank" : "Merge rank";
-  const description = ["KDE Rewind 2026", handle, rankName + " #" + rank + " of " + population];
+  const description = ["KDE Rewind 2026", handle, community ? author.source : rankName + " #" + rank + " of " + population];
 
   function text(value, x, y, size, color = plum, align = "left", width = 970, face = display) {
     const weight = face === condensed ? 400 : face === display ? 800 : 700;
@@ -103,7 +104,7 @@ function drawPoster(canvas, author, tall, illustration, motif) {
   ctx.font = "800 " + maxSize + "px " + display;
   const fit = Math.max(50, Math.min(maxSize, maxSize * 700 / ctx.measureText(handle).width));
   text(handle, left, (tall ? 80 : 52) + fit * .34, fit, plum, "left", 700);
-  const first = reviewOnly ? "MR approver  /  KDE Invent" : "First merge  " + dateLabel(pulls[0].date);
+  const first = community ? author.source + (author.complete ? "  /  2026" : "  /  Partial history") : reviewOnly ? "MR approver  /  KDE Invent" : "First merge  " + dateLabel(pulls[0].date);
   const activity = activeDays ? number.format(activeDays.days) + (activeDays.complete ? "" : "+") +
     (activeDays.days === 1 && activeDays.complete ? " active day" : " active days") + " on Invent" : "";
   label((activity ? first + "   /   " + activity : first).toUpperCase(),
@@ -131,17 +132,24 @@ function drawPoster(canvas, author, tall, illustration, motif) {
   ctx.fill();
   point(ctx, 0, 0, 99, cream);
   point(ctx, 0, 0, 96, red);
-  label(rankName.toUpperCase(), 0, -48, 21, cream, "center", 145);
-  text("#" + rank, 0, 33, 86, cream, "center", 160, condensed);
-  label("OF " + population, 0, 68, 21, cream, "center");
+  if (community) {
+    label("ACTIVE", 0, -48, 21, cream, "center");
+    text(author.days, 0, 33, 86, cream, "center", 160, condensed);
+    label(author.days === 1 ? "DAY" : "DAYS", 0, 68, 21, cream, "center");
+    description.push(author.days + (author.days === 1 ? " active day" : " active days"));
+  } else {
+    label(rankName.toUpperCase(), 0, -48, 21, cream, "center", 145);
+    text("#" + rank, 0, 33, 86, cream, "center", 160, condensed);
+    label("OF " + population, 0, 68, 21, cream, "center");
+  }
   ctx.restore();
 
-  const measures = [
+  const measures = community ? author.measures : [
     reviewOnly ? [stats.given, "approval", "approvals"] : [pulls.length, "merged MR", "merged MRs"],
     [mergeDays.size, "day with a merge", "days with a merge"],
     [stats.projects.size, "project", "projects"],
   ];
-  if (!reviewOnly && stats.given) measures.push([stats.given, "approval given", "approvals given"]);
+  if (!community && !reviewOnly && stats.given) measures.push([stats.given, "approval given", "approvals given"]);
   const metricY = paperY + (tall ? 124 : 93);
   const column = 1000 / measures.length;
   measures.forEach(([amount, singular, plural], index) => {
@@ -157,11 +165,25 @@ function drawPoster(canvas, author, tall, illustration, motif) {
   const divider = tall ? 1163 : 867;
   const graph = tall ? 1454 : 1059;
   rule(left, divider, right - left, 3, plum);
-  const split = reviewOnly ? author.reviews.length > 1 : stats?.largest && stats.cleanup;
+  const split = community || (reviewOnly ? author.reviews.length > 1 : stats?.largest && stats.cleanup);
   const separator = split ? graph - divider - 48 : reviewOnly ? 0 : (tall ? 85 : 53);
   rule(539, divider + 24, 2, separator, "#bca38c");
   const centers = [286, 794];
-  if (reviewOnly) {
+  if (community) {
+    const highlights = [
+      author.focus === "combined" && !author.shared ? ["ACTIVE MONTHS", author.months.filter(Boolean).length, "Across your accounts"] :
+      author.focus === "combined" ? ["SHARED DAYS", number.format(author.shared), "Active on 2+ platforms"] :
+      ["TOTAL " + author.unit.toUpperCase() + "S", number.format(author.total), author.source],
+      ["PEAK ACTIVITY", author.peakLabel, author.peak + " " + author.unit + (author.peak === 1 ? "" : "s") + " per peak month"],
+    ];
+    highlights.forEach(([heading, value, detail], i) => {
+      const x = centers[i];
+      label(heading, x, divider + (tall ? 66 : 43), 26, plum, "center");
+      text(value, x, divider + (tall ? 174 : 116), tall ? 100 : 68, red, "center", 410, condensed);
+      text(detail, x, graph - (tall ? 51 : 27), tall ? 38 : 30, plum, "center", 424, "Arial");
+      description.push(heading + " " + value + " " + detail);
+    });
+  } else if (reviewOnly) {
     const milestones = split ? [author.reviews[0], author.reviews.at(-1)] : [author.reviews[0]];
     for (const [i, pull] of milestones.entries()) {
       const title = split ? (i ? "Latest approved MR to merge" : "First approved MR to merge") : "Approved MR";
@@ -201,10 +223,11 @@ function drawPoster(canvas, author, tall, illustration, motif) {
   const max = Math.max(...author.months, 1);
   const peaks = months.filter((_, i) => author.months[i] === max);
   const peakLabel = peaks.length > 2 ? peaks.length + " MONTHS" : peaks.join(" + ");
-  const heading = reviewOnly ? "Approved MRs by merge month" : "Monthly merges";
+  const heading = community ? "Monthly " + author.unit + "s" : reviewOnly ? "Approved MRs by merge month" : "Monthly merges";
   const y = graph + (tall ? 66 : 44);
   label(heading.toUpperCase(), left, y, tall ? 32 : 28, cream, "left", 550);
-  label("PEAK  /  " + peakLabel + "   " + max + (max === 1 ? " MR" : " MRs"), right, y,
+  const unit = community ? author.unit.toUpperCase() : "MR";
+  label("PEAK  /  " + peakLabel + "   " + max + " " + unit + (max === 1 ? "" : "S"), right, y,
     tall ? 30 : 26, gold, "right", 401);
   const bottom = height - (tall ? 156 : 109);
   const spacing = (right - left) / 12;
@@ -226,7 +249,11 @@ function drawPoster(canvas, author, tall, illustration, motif) {
   const footer = height - (tall ? 31 : 17);
   star(ctx, left + 16, footer - 11, 19, gold, 8);
   text("#KDERewind", left + 48, footer, tall ? 36 : 30, cream, "left", 480, "Arial");
-  label("THROUGH " + dateLabel(snapshot.cutoff).toUpperCase(), right, footer, tall ? 26 : 23, cream, "right");
+  const dates = author.focus === "combined"
+    ? author.coverageDates.replaceAll(", 2026", "").replaceAll(" through ", " to ")
+    : "Through " + dateLabel(author.cutoff ?? snapshot.cutoff);
+  label(dates.toUpperCase(), right, footer, tall ? 26 : 23, cream, "right", 672);
+  description.push(dates);
   description.push(coverLabel(motif) + " illustration", heading, months.map((month, i) => month + " " + author.months[i]).join(", "));
   canvas.setAttribute("aria-label", description.join(". "));
 }

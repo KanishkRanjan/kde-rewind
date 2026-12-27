@@ -3,6 +3,9 @@
     "api/activity.mjs": {
       "includeFiles": "snapshot.js",
       "maxDuration": 60
+    },
+    "api/community.mjs": {
+      "maxDuration": 60
     }
   }
 }

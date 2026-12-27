@@ -118,9 +118,10 @@ if (snapshot) {
   $("cutoff").textContent = "Contribution snapshot unavailable";
 }
 
-function cardURL(login) {
+function cardURL(login, focus = "invent") {
   const url = new URL(location.href);
   url.search = new URLSearchParams({ user: login }).toString();
+  if (focus === "discuss") url.searchParams.set("focus", focus);
   url.hash = "contributor";
   return url;
 }
@@ -367,6 +368,11 @@ async function showActiveDays(login, author) {
 }
 
 function lookup(raw, navigate = false) {
+  if (focusSource !== "invent") chooseSource("invent");
+  delete $("contributor").dataset.source;
+  $("focus-coverage").hidden = true;
+  $("copy").hidden = false;
+  $("profile").textContent = "Invent profile ↗";
   const status = $("lookup-status");
   const login = parseHandle(raw);
   selected = login ? handles.get(login.toLowerCase()) : null;
@@ -390,7 +396,7 @@ function lookup(raw, navigate = false) {
   }
 
   status.textContent = "";
-  $("user").value = selected.login;
+  $("invent-account").value = selected.login;
   $("contributor-title").textContent = "@" + selected.login;
   $("profile").href = invent + selected.login;
   $("pull-heading").textContent = number.format(selected.pulls.length) + (selected.pulls.length === 1 ? " merged MR" : " merged MRs");
@@ -420,7 +426,7 @@ function lookup(raw, navigate = false) {
 
 $("lookup").addEventListener("submit", (event) => {
   event.preventDefault();
-  lookup($("user").value, true);
+  playAccounts();
 });
 document.querySelectorAll('input[name="format"]').forEach((radio) => radio.addEventListener("change", renderCard));
 let typeReady = false;
@@ -451,7 +457,8 @@ $("download").addEventListener("click", () => {
 });
 $("copy").addEventListener("click", async () => {
   if (!selected) return;
-  const url = cardURL(selected.login);
+  if (selected.focus === "triage" || selected.focus === "combined") return;
+  const url = cardURL(selected.login, selected.focus);
   url.searchParams.set("cover", motifs[cover].toLowerCase());
   url.searchParams.set("format", format());
   const local = url.protocol === "file:" || ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
@@ -469,7 +476,13 @@ $("copy").addEventListener("click", async () => {
 });
 function restore() {
   const params = new URLSearchParams(location.search);
-  const user = params.get("user");
+  const focus = params.get("focus");
+  $("lookup").reset();
+  const keys = (params.get("sources") ?? "").split(",");
+  const enabled = platforms.filter(key => keys.includes(key));
+  if (focus === "combined") chooseSource("combined", enabled.length >= 2 ? enabled : platforms);
+  else chooseSource(platforms.includes(focus) ? focus : "invent");
+  const user = ["combined", "triage"].includes(focusSource) ? null : params.get("user");
   const choice = motifs.findIndex(name => name.toLowerCase() === params.get("cover"));
   cover = choice < 0 ? 0 : choice;
   const size = params.get("format") === "story" ? "story" : "feed";
@@ -478,14 +491,14 @@ function restore() {
   if (story.open) story.close();
   if ($("preview").open) $("preview").close();
   if (user) {
-    $("user").value = user;
+    $(focusSource + "-account").value = user;
+    if (focusSource === "discuss") return lookupCommunity(user, false);
     lookup(user);
     if (selected && location.hash === "#contributor") $("contributor").scrollIntoView();
   } else {
     selected = null;
     activityRequest?.abort();
     $("contributor").hidden = true;
-    $("user").value = "";
     $("lookup-status").textContent = "";
   }
 }
@@ -669,6 +682,7 @@ $("preview").onclick = event => {
 };
 
 function makeScenes(author, {video = false} = {}) {
+  if (author?.focus) return focusScenes(author);
   const counts = author ? author.months : totals;
   const peak = Math.max(...counts);
   const leaders = counts.flatMap((value, i) => value === peak ?
@@ -842,7 +856,7 @@ function showSlide(index, opening = false) {
   $("chapter").textContent = chapter;
   $("headline").textContent = headline;
   $("caption").textContent = caption;
-  $("moment").textContent = personal ? "@" + selected.login : "KDE 2026";
+  $("moment").textContent = personal ? contributorLabel(selected) : "KDE 2026";
   $("position").textContent = (index + 1) + " / " + slides.length;
   $("prev").disabled = index === 0;
   $("final-video").hidden = !final || !personal;
@@ -953,4 +967,5 @@ story.onkeydown = event => {
 };
 $("replay").onclick = () => play(selected);
 $("watch").onclick = $("community-play").onclick = () => play(null);
+installSources();
 restore();

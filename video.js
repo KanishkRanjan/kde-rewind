@@ -87,7 +87,7 @@
       star(ctx, 216 + offset, mast, 8, accent);
       ctx.fillStyle = accent;
       ctx.font = "bold 14px monospace";
-      ctx.fillText("@" + author.login, 216, mast + 24, 350);
+      ctx.fillText(contributorLabel(author), 216, mast + 24, 350);
       for (const line of lines) {
         const entry = index ? Math.min(1, Math.max(0, (t - line.delay) / 620)) : 1;
         ctx.globalAlpha = 1 - (1 - entry) ** 3;
@@ -200,7 +200,7 @@
     const ratio = formats.querySelector(":checked").value;
     const controller = job = new AbortController();
     status.textContent = "Preparing preview…";
-    $("movie-details").textContent = "@" + author.login;
+    $("movie-details").textContent = contributorLabel(author);
     $("movie-meta").textContent = "";
     button.textContent = "Create video";
     try {

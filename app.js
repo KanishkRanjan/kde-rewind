@@ -719,6 +719,7 @@ function stopTide() {
 function goTo(index) {
   if (index < 0 || index >= slides.length) return;
   if (index === current) {
+    if (transition && transition.index !== current) soundtrack.stopWave();
     stopTide();
     refreshStage();
     return;
@@ -733,6 +734,7 @@ function goTo(index) {
   transition = {index, start: performance.now(), backwards: index < current};
   tide.hidden = false;
   syncStorySound();
+  soundtrack.turnPage(index);
   sweepScene(transition.start);
 }
 

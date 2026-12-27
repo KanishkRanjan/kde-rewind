@@ -2,7 +2,9 @@
 
 // Playback and export use the same cues. All times here are in seconds.
 const soundtrack = (() => {
-  let context, clips, playing, loading;
+  let context, clips, playing, loading, wave;
+  const waveRate = index => [1, 1.08, .96][index % 3];
+  const waveVolume = 1.55;
   let enabled = true;
   try { enabled = localStorage.getItem("kde-rewind-sound") !== "off"; } catch {}
 
@@ -29,7 +31,7 @@ const soundtrack = (() => {
     return loading;
   }
 
-  function mix(ctx, count, offset) {
+  function mix(ctx, count, offset, includeWaves) {
     const finale = (introDuration + (count - 1) * chapterTime) / 1000;
     const end = finale + finaleTime / 1000;
     if (offset >= end) return null;
@@ -77,10 +79,12 @@ const soundtrack = (() => {
       }
     }
     cue(clips.launch, introDuration / 1000 - .08, .97);
-    for (let i = 1; i < count; i++) {
-      const crest = (introDuration + i * chapterTime) / 1000;
-      const rate = [1, 1.08, .96][i % 3];
-      cue(clips.swell, crest - .44 / rate, 1.55, rate);
+    if (includeWaves) {
+      for (let i = 1; i < count; i++) {
+        const crest = (introDuration + i * chapterTime) / 1000;
+        const rate = waveRate(i);
+        cue(clips.swell, crest - .44 / rate, waveVolume, rate);
+      }
     }
     for (let i = 0; i < 6; i++) {
       const rate = [.9, 1.17, 1, 1.24, .94, 1.1][i];
@@ -95,9 +99,34 @@ const soundtrack = (() => {
     }};
   }
 
+  function stopWave() {
+    wave?.stop();
+    wave = null;
+  }
+
+  // Audible once per live page turn, independent of score resynchronization.
+  function turnPage(index) {
+    if (!enabled || !clips || context?.state !== "running") return;
+    stopWave();
+    const source = context.createBufferSource();
+    const level = context.createGain();
+    source.buffer = clips.swell;
+    source.playbackRate.value = waveRate(index);
+    level.gain.value = waveVolume;
+    source.connect(level).connect(context.destination);
+    source.onended = () => {
+      source.disconnect();
+      level.disconnect();
+      if (wave === source) wave = null;
+    };
+    wave = source;
+    source.start();
+  }
+
   function stop() {
     playing?.stop();
     playing = null;
+    stopWave();
   }
 
   function label() {
@@ -126,14 +155,14 @@ const soundtrack = (() => {
   function sync(count, time) {
     if (!enabled || !clips || context?.state !== "running") return;
     if (playing?.count === count && Math.abs(context.currentTime - playing.origin - time) < .16) return;
-    stop();
-    playing = mix(context, count, time);
+    playing?.stop();
+    playing = mix(context, count, time, false);
   }
 
   async function render(count, seconds) {
     await load();
     const offline = new OfflineAudioContext(2, Math.round(seconds * 48000), 48000);
-    mix(offline, count, 0);
+    mix(offline, count, 0, true);
     return offline.startRendering();
   }
 
@@ -145,5 +174,5 @@ const soundtrack = (() => {
     if (enabled) unlock();
     else stop();
   };
-  return {unlock, stop, sync, render, get enabled() { return enabled; }};
+  return {unlock, stop, stopWave, turnPage, sync, render, get enabled() { return enabled; }};
 })();

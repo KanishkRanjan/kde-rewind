@@ -31,8 +31,9 @@ const soundtrack = (() => {
     return loading;
   }
 
-  function mix(ctx, count, offset, includeWaves) {
-    const finale = (introDuration + (count - 1) * chapterTime) / 1000;
+  function mix(ctx, count, offset, includeWaves, book = false) {
+    const intro = book && includeWaves ? 0 : introDuration;
+    const finale = (intro + (count - 1) * chapterTime) / 1000;
     const end = finale + finaleTime / 1000;
     if (offset >= end) return null;
     const bus = ctx.createGain();
@@ -64,7 +65,7 @@ const soundtrack = (() => {
 
     // Shorter recaps crossfade into the same closing phrase under the last wave.
     const join = finale - .4;
-    if (count === 9) {
+    if (count === 9 && intro) {
       cue(clips.score, 0, .66);
     } else {
       if (offset < finale) {
@@ -78,15 +79,15 @@ const soundtrack = (() => {
         ending.linearRampToValueAtTime(.66, clock(finale));
       }
     }
-    cue(clips.launch, introDuration / 1000 - .08, .97);
+    if (!book) cue(clips.launch, introDuration / 1000 - .08, .97);
     if (includeWaves) {
       for (let i = 1; i < count; i++) {
-        const crest = (introDuration + i * chapterTime) / 1000;
-        const rate = waveRate(i);
-        cue(clips.swell, crest - .44 / rate, waveVolume, rate);
+        const crest = (intro + i * chapterTime) / 1000;
+        const rate = book ? 1.65 : waveRate(i);
+        cue(clips.swell, crest - .44 / rate, book ? waveVolume * .48 : waveVolume, rate);
       }
     }
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; !book && i < 6; i++) {
       const rate = [.9, 1.17, 1, 1.24, .94, 1.1][i];
       cue(clips.burst, finale + firstBurst + i * burstInterval - .055 / rate,
         i % 2 ? .86 : 1.13, rate, i % 2 ? .42 : -.42);
@@ -105,14 +106,14 @@ const soundtrack = (() => {
   }
 
   // Audible once per live page turn, independent of score resynchronization.
-  function turnPage(index) {
+  function turnPage(index, book) {
     if (!enabled || !clips || context?.state !== "running") return;
     stopWave();
     const source = context.createBufferSource();
     const level = context.createGain();
     source.buffer = clips.swell;
-    source.playbackRate.value = waveRate(index);
-    level.gain.value = waveVolume;
+    source.playbackRate.value = book ? 1.65 : waveRate(index);
+    level.gain.value = book ? waveVolume * .48 : waveVolume;
     source.connect(level).connect(context.destination);
     source.onended = () => {
       source.disconnect();
@@ -162,17 +163,17 @@ const soundtrack = (() => {
     }
   }
 
-  function sync(count, time) {
+  function sync(count, time, book) {
     if (!enabled || !clips || context?.state !== "running") return;
     if (playing?.count === count && Math.abs(context.currentTime - playing.origin - time) < .16) return;
     playing?.stop();
-    playing = mix(context, count, time, false);
+    playing = mix(context, count, time, false, book);
   }
 
-  async function render(count, seconds) {
+  async function render(count, seconds, book = false) {
     await load();
     const offline = new OfflineAudioContext(2, Math.round(seconds * 48000), 48000);
-    mix(offline, count, 0, true);
+    mix(offline, count, 0, true, book);
     return offline.startRendering();
   }
 

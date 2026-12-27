@@ -55,7 +55,8 @@ function drawPoster(canvas, author, tall, illustration, motif) {
   ctx.save();
   // Follow the name strip here so the astronaut stands just above the seal.
   if (fireworksFeed) ctx.transform(1, -.035, 0, 1, 0, 0);
-  ctx.drawImage(illustration, 0, 0, 1080, horizon + (bleed[motif] ?? 2));
+  if (mascotArt[motif]) ctx.drawImage(mascotPrint(illustration, horizon, motif), 0, 0);
+  else ctx.drawImage(illustration, 0, 0, 1080, horizon + (bleed[motif] ?? 2));
   ctx.restore();
 
   // Offset ink layers and a slightly sloping baseline form the cover lettering.

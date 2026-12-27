@@ -122,6 +122,7 @@ function cardURL(login, focus = "invent") {
   const url = new URL(location.href);
   url.search = new URLSearchParams({ user: login }).toString();
   if (focus === "discuss") url.searchParams.set("focus", focus);
+  if ($("book-choice").getAttribute("aria-pressed") === "true") url.searchParams.set("edition", "book");
   url.hash = "contributor";
   return url;
 }
@@ -479,6 +480,7 @@ function restore() {
   const params = new URLSearchParams(location.search);
   const focus = params.get("focus");
   $("lookup").reset();
+  chooseEdition(params.get("edition") === "book");
   const keys = (params.get("sources") ?? "").split(",");
   const enabled = platforms.filter(key => keys.includes(key));
   if (focus === "combined") chooseSource("combined", enabled.length >= 2 ? enabled : platforms);
@@ -587,7 +589,7 @@ observer.observe($("gear"));
 
 const konqiCovers = window.konqiCovers ?? {};
 const motifs = [
-  "Telescope", "Launch", "Summit", "Desktop", "Fireworks", "Station", "Cleanup", "Repairs", "Crew",
+  ...Object.keys(mascotArt), "Telescope", "Launch", "Summit", "Desktop", "Fireworks", "Station", "Cleanup", "Repairs", "Crew",
   ...Object.keys(konqiCovers),
 ];
 const coverLabel = name => konqiCovers[name] ? "Konqi · " + name : name;
@@ -619,7 +621,8 @@ function setIllustration(index, src) {
     const preview = document.createElement("canvas");
     preview.width = 384;
     preview.height = 216;
-    preview.getContext("2d").drawImage(coverArt[index], 0, 0, 384, 216);
+    const frame = mascotArt[motifs[index]] ? mascotPrint(image, 608, motifs[index]) : coverArt[index];
+    preview.getContext("2d").drawImage(frame, 0, 0, 384, 216);
     $("covers").children[index].prepend(preview);
     if (cover === index) renderCard();
     if (story.open && paused) paintScene();
@@ -631,10 +634,19 @@ function setIllustration(index, src) {
 function unavailableCover(index) {
   $("covers").children[index].disabled = true;
   if (cover !== index) return;
-  cover = 0;
+  cover = motifs.indexOf("Telescope");
   $("share-status").textContent = "Illustration unavailable. Reload to try again.";
-  if (index !== 0) renderCard();
+  if (index !== cover) renderCard();
 }
+
+const collections = [$("mascot-set"), $("classic-set")];
+const lastCover = [0, motifs.indexOf("Telescope")];
+collections.forEach((button, i) => {
+  button.onclick = () => {
+    cover = lastCover[i];
+    renderCard();
+  };
+});
 
 for (const [index, name] of motifs.entries()) {
   const button = document.createElement("button");
@@ -648,15 +660,22 @@ for (const [index, name] of motifs.entries()) {
     renderCard();
   };
   $("covers").append(button);
-  const src = index === 0 ? window.kdeCover : konqiCovers[name] ?? window.rewindPanoramas?.[name];
+  const src = mascotArt[name] ? "mascots/" + mascotArt[name] + ".webp"
+    : name === "Telescope" ? window.kdeCover : konqiCovers[name] ?? window.rewindPanoramas?.[name];
   if (src) setIllustration(index, src);
   else unavailableCover(index);
 }
 
 function renderCard() {
   if (!selected) return;
-  if ($("covers").children[cover].disabled) cover = 0;
-  [...$("covers").children].forEach((button, i) => button.setAttribute("aria-pressed", i === cover));
+  if ($("covers").children[cover].disabled) cover = motifs.indexOf("Telescope");
+  const group = mascotArt[motifs[cover]] ? 0 : 1;
+  lastCover[group] = cover;
+  collections.forEach((button, i) => button.setAttribute("aria-pressed", i === group));
+  [...$("covers").children].forEach((button, i) => {
+    button.hidden = Boolean(mascotArt[motifs[i]]) !== (group === 0);
+    button.setAttribute("aria-pressed", i === cover);
+  });
   const canvas = $("card");
   const tall = format() === "story";
   $("chosen").textContent = coverLabel(motifs[cover]);
@@ -765,7 +784,7 @@ function syncStorySound() {
   const offset = switching
     ? transition.index * chapterTime + performance.now() - transition.start - waveDuration / 2
     : current * chapterTime + elapsed;
-  soundtrack.sync(slides.length, Math.max(0, introDuration + offset) / 1000);
+  soundtrack.sync(slides.length, Math.max(0, introDuration + offset) / 1000, bookMode);
 }
 const bars = document.querySelector(".progress");
 const drawStage = storyStage($("sky-stage"), $("visual"));
@@ -797,7 +816,7 @@ function goTo(index) {
   transition = {index, start: performance.now(), backwards: index < current};
   tide.hidden = false;
   syncStorySound();
-  soundtrack.turnPage(index);
+  soundtrack.turnPage(index, bookMode);
   sweepScene(transition.start);
 }
 
@@ -807,7 +826,8 @@ function sweepScene(now) {
   const progress = (now - start) / waveDuration;
   if (progress >= .5 && current !== index) showSlide(index);
   if (progress >= 1) return stopTide();
-  drawTide(tide, progress, backwards);
+  if (bookMode) turnPaper(tide, progress, backwards);
+  else drawTide(tide, progress, backwards);
   tideFrame = requestAnimationFrame(sweepScene);
 }
 
@@ -817,11 +837,38 @@ function updatePauseButton() {
   $("pause").setAttribute("aria-label", $("pause").textContent);
 }
 
+let bookMode = false;
+let pageArt = [];
+function chooseEdition(book) {
+  bookMode = book;
+  $("book-choice").setAttribute("aria-pressed", book);
+  $("classic-choice").setAttribute("aria-pressed", !book);
+  $("play-label").textContent = book ? "Play my book" : "Play my year";
+  $("community-play").textContent = book ? "Play the community book →" : "▶  Watch the community rewind";
+  $("watch").textContent = book ? "Play community book →" : "▶ Play community story";
+  $("replay").textContent = book ? "Replay book" : "▶ Replay year";
+  $("alternate").textContent = book ? "Play the classic Rewind →" : "Play the mascot book →";
+  $("video").textContent = book ? "Book video ↓" : "Save video ↓";
+}
+$("book-choice").onclick = () => chooseEdition(true);
+$("classic-choice").onclick = () => chooseEdition(false);
+$("alternate").onclick = () => {
+  chooseEdition(!bookMode);
+  play(selected);
+};
+
 function play(author) {
   stopTide();
   personal = Boolean(author);
   slides = makeScenes(author);
   bars.replaceChildren(...slides.map(() => document.createElement("i")));
+  story.classList.toggle("book", bookMode);
+  pageArt = bookMode ? bookPages(slides, author?.focus) : [];
+  $("book-art").hidden = !bookMode;
+  if (bookMode && personal && !mascotArt[motifs[cover]]) {
+    cover = lastCover[0];
+    renderCard();
+  }
   paused = reduced.matches;
   soundtrack.stop();
   if (!paused) soundtrack.unlock();
@@ -833,7 +880,7 @@ function showSlide(index, opening = false) {
   cancelAnimationFrame(frame);
   if (index >= slides.length) return finish();
   current = index;
-  elapsed = opening && !reduced.matches ? -introDuration : 0;
+  elapsed = opening && !bookMode && !reduced.matches ? -introDuration : 0;
   $("aperture").hidden = elapsed >= 0;
   lastTime = performance.now();
   const final = current === slides.length - 1;
@@ -841,6 +888,11 @@ function showSlide(index, opening = false) {
   for (const animation of $("scene").getAnimations({ subtree: true })) animation.cancel();
   const { label: chapter, title: headline, description: caption, artIndex, reviewers } = slides[index];
   story.dataset.page = artIndex;
+  if (bookMode) {
+    $("book-art").src = pageArt[index];
+    if (pageArt[index + 1]) new Image().src = pageArt[index + 1];
+    story.dataset.tint = index % 4;
+  }
   story.classList.toggle("pr-number", artIndex === 0 && headline.startsWith("!"));
   story.style.setProperty("--sky-color", storyInk.sky);
   story.style.setProperty("--accent", storyInk.accent);
@@ -861,9 +913,14 @@ function showSlide(index, opening = false) {
   $("position").textContent = (index + 1) + " / " + slides.length;
   $("prev").disabled = index === 0;
   $("final-video").hidden = !final || !personal;
-  $("position").hidden = final;
+  $("final-video").textContent = bookMode ? "Book video ↓" : "Save video ↓";
+  $("position").hidden = final && (!bookMode || personal);
   $("next").textContent = final ? (personal ? "Make my card →" : "Explore recap →") : "Next →";
   $("skip").textContent = final ? "Replay ↻" : personal ? "Skip to card ↗" : "Skip to recap ↗";
+  if (bookMode) {
+    $("position").textContent = "Page " + (index + 1) + " of " + slides.length;
+    if (final) $("skip").textContent = "Replay book ↻";
+  }
   updatePauseButton();
   $("scene").scrollTop = 0;
   if (!reduced.matches && !paused && elapsed >= 0) {
@@ -898,6 +955,7 @@ function tick(now) {
 }
 
 function paintScene() {
+  if (bookMode) return;
   const still = reduced.matches || (paused && elapsed === 0);
   drawStage(slides[current].artIndex, Math.max(0, elapsed), still);
 }
@@ -928,7 +986,7 @@ function finish() {
   $("aperture").hidden = true;
   destination.scrollIntoView();
   destination.querySelector("h2").focus({preventScroll:true});
-  if (personal && !reduced.matches) {
+  if (personal && !bookMode && !reduced.matches) {
     $("card").animate([{opacity:.4, transform:"translateY(18px)"},{opacity:1,transform:"none"}],
       {duration:600,easing:"ease-out"});
   }

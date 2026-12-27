@@ -15,6 +15,7 @@
   <script defer src="snapshot.js?v=20261225"></script>
   <script defer src="telescope.js?v=blue"></script>
   <script defer src="motion.js?v=blue"></script>
+  <script defer src="gallery.js"></script>
   <script defer src="stage.js?v=blue"></script>
   <script defer src="focus.js"></script>
   <script defer src="poster.js?v=activity"></script>
@@ -68,7 +69,11 @@
           </div>
           <p class="hint" id="email-note" hidden>Your email stays off your card and video.</p>
           <p class="hint" id="examples"></p>
-          <button class="button primary">Play my year <span aria-hidden="true">▶</span></button>
+          <div class="edition" role="group" aria-label="Rewind style">
+            <button type="button" id="classic-choice" aria-pressed="true"><span aria-hidden="true">◀◀</span> Classic</button>
+            <button type="button" id="book-choice" aria-pressed="false"><img src="mascots/Mascot-konqi-kde30logo-konqi.webp" alt=""> Mascot book</button>
+          </div>
+          <button class="button primary"><span id="play-label">Play my year</span> <span aria-hidden="true">▶</span></button>
           <p id="lookup-status" class="hint" role="status"></p>
         </form>
         <button class="text" id="community-play">▶ &nbsp; Watch the community rewind</button>
@@ -92,7 +97,7 @@
         <button id="skip">Skip to card ↗</button>
       </div>
       <div id="scene" aria-live="polite">
-        <div id="visual" aria-hidden="true"></div>
+        <div id="visual" aria-hidden="true"><img id="book-art" alt="" hidden></div>
         <div id="copy-block">
           <p id="chapter"></p>
           <h2 id="headline"></h2>
@@ -147,12 +152,19 @@
             <p class="hint" id="activity-note"></p>
           </div>
           <div class="edit-heading"><h3>Your card</h3><button id="replay">▶ Replay year</button></div>
+          <button id="alternate" class="text">Read the mascot book →</button>
           <div id="credit" hidden>
             <label for="credit-name">Name on your card and video</label>
             <input id="credit-name" maxlength="36" autocomplete="off" spellcheck="false" aria-describedby="credit-note">
             <p class="hint" id="credit-note">Only used on this device. Shared links keep your username.</p>
           </div>
-          <fieldset><legend>Illustration <span id="chosen"></span></legend><div id="covers"></div></fieldset>
+          <fieldset><legend>Illustration <span id="chosen"></span></legend>
+            <div class="collections" role="group" aria-label="Illustration collection">
+              <button type="button" id="mascot-set" aria-controls="covers">KDE mascots</button>
+              <button type="button" id="classic-set" aria-controls="covers">Rewind classics</button>
+            </div>
+            <div id="covers"></div>
+          </fieldset>
           <fieldset class="sizes">
             <legend>Image size</legend>
             <label><input type="radio" name="format" value="feed" checked><span>Feed · 4:5</span></label>
@@ -231,6 +243,7 @@
       <p>Merge rankings and line statistics use the MR snapshot. Community totals include automation. Contributor ranks exclude known bots and deleted accounts. Equal counts share a rank.</p>
       <p>Approvals count distinct merged requests approved by each account at snapshot time. Self-approvals and comments are excluded. Approval-only profiles chart the merge date of each approved request. Days with a merge counts distinct UTC dates when an MR you authored landed.</p>
       <p>Active days on Invent counts distinct UTC dates with a public push, MR or issue action, approval, or comment across KDE Invent through the snapshot cutoff. It includes public forks. A plus sign means the number is a lower bound. Private or deleted activity and work on other platforms are outside this count.</p>
+      <p>KDE mascot collection illustrated by Tyson Tan. Artwork from the <a href="https://community.kde.org/Promo/Material/Mascots">KDE mascot gallery</a>.</p>
       <p>Line totals use Invent’s diff statistics, including generated files. Biggest addition and cleanup are ranked independently. Projects count distinct target repositories. The MR snapshot is looked up locally. Shared links include your Invent username.</p>
     </section>
   </main>

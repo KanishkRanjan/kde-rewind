@@ -20,23 +20,24 @@
   const view = { width:432, height:768, scale:2.5 };
   const ctx = canvas.getContext("2d", {alpha:false});
   let draw;
-  function layout(chapter) {
+  function layout(chapter, book) {
     const tall = view.height === 768;
     const top = tall ? 128 : 62;
     const lines = [];
-    const ink = "#fff0cf";
-    const accent = storyInk.accent;
+    const ink = book ? "#073e86" : "#fff0cf";
+    const accent = book ? "#095ba6" : storyInk.accent;
     let y = 0;
     function line(text, font, color, height, delay) {
       lines.push({text, font, color, y:y + height / 2, delay});
       y += height;
     }
-    line("◀◀  " + chapter.label.toUpperCase(), "bold 15px monospace", accent, 22, 100);
-    const title = chapter.title.toUpperCase();
-    ctx.font = "100px Anton";
+    if (book) line(chapter.label, "italic bold 21px Georgia", accent, 27, 100);
+    else line("◀◀  " + chapter.label.toUpperCase(), "bold 15px monospace", accent, 22, 100);
+    const title = book ? chapter.title : chapter.title.toUpperCase();
+    ctx.font = book ? "800 100px Barlow" : "100px Anton";
     const titleSize = Math.min(tall ? 70 : 55, 36400 / ctx.measureText(title).width);
     y += 7;
-    line(title, titleSize + "px Anton", ink, titleSize * 1.15, 200);
+    line(title, book ? "800 " + titleSize + "px Barlow" : titleSize + "px Anton", ink, titleSize * 1.15, 200);
     y += 12;
     if (chapter.description) {
       const textSize = chapter.description.length > 96 ? 16 : tall ? 19 : 17;
@@ -59,22 +60,47 @@
     return {visual, lines, ink, accent};
   }
 
-  function makeFilm(author, ratio, chapters) {
+  function paperPage(visual, index, t) {
+    const r = Math.max(1, Math.min(150, visual.height * .42));
+    ctx.save();
+    ctx.fillStyle = "#fff6da";
+    ctx.fillRect(0, 0, view.width, view.height);
+    ctx.translate(216, visual.top + visual.height/2);
+    ctx.fillStyle = ["#ffcc50","#85daf8","#ffc095","#99e4cd"][index%4];
+    ctx.beginPath();
+    ctx.arc(0,0,r,0,Math.PI*2);
+    ctx.fill();
+    ctx.strokeStyle = "#095ba6";
+    ctx.setLineDash([4,4]);
+    ctx.beginPath();
+    ctx.arc(0,0,r+6,0,Math.PI*2);
+    ctx.stroke();
+    gear(ctx,r*.77,"#073e86",t*.00025);
+    for (let i=0;i<4;i++) {
+      star(ctx,(i%2 ? 1 : -1)*r*.9,(i<2 ? -1 : 1)*r*.78,
+        10+3*Math.sin(i+t*.004), i%3 ? "#ee8526" : "#095ba6");
+    }
+    ctx.restore();
+  }
+
+  function makeFilm(author, ratio, chapters, book) {
+    const opening = book ? 0 : introDuration;
     view.height = ratio === "story" ? 768 : 540;
     sizeCanvas(canvas, view);
     draw ??= storyStage(canvas, null, view);
-    const layouts = chapters.map(layout);
+    const layouts = chapters.map(chapter => layout(chapter, book));
     const last = chapters.length - 1;
-    const frames = Math.ceil((introDuration + last * chapterTime + finaleTime) * fps / 1000);
+    const frames = Math.ceil((opening + last * chapterTime + finaleTime) * fps / 1000);
     function paint(ms) {
-      const intro = ms < introDuration;
-      const time = Math.max(0, ms - introDuration);
+      const intro = ms < opening;
+      const time = Math.max(0, ms - opening);
       const index = Math.min(last, Math.floor(time / chapterTime));
       const t = time - index * chapterTime;
       const chapter = chapters[index];
       const {visual, lines, ink, accent} = layouts[index];
       view.visual = visual;
-      draw(chapter.artIndex, index === last ? t : Math.min(t, duration), false);
+      if (book) paperPage(visual, index, t);
+      else draw(chapter.artIndex, index === last ? t : Math.min(t, duration), false);
       ctx.save();
       ctx.textBaseline = "middle";
       ctx.textAlign = "center";
@@ -105,10 +131,11 @@
       const destination = t >= duration ? index + 1 : index;
       const progress = .5 + (time - destination * chapterTime) / waveDuration;
       if (destination > 0 && destination <= last && progress >= 0 && progress < 1) {
-        drawTide(canvas, progress, false, view);
+        if (book) turnPaper(canvas, progress, false, view);
+        else drawTide(canvas, progress, false, view);
       }
     }
-    return {paint, frames, count:chapters.length, login:author.login, ratio};
+    return {paint, frames, book, count:chapters.length, login:author.login, ratio};
   }
 
   function loadLibrary() {
@@ -139,7 +166,7 @@
     let mix, audio;
     if (withAudio) {
       status.textContent = "Mixing music and effects…";
-      mix = await soundtrack.render(movie.count, movie.frames / fps);
+      mix = await soundtrack.render(movie.count, movie.frames / fps, movie.book);
       signal.throwIfAborted();
       audio = new movie.lib.AudioBufferSource({codec:mp4 ? "aac" : "opus", bitrate:audioOptions.bitrate});
     }
@@ -173,7 +200,7 @@
         }
       }
       await output.finalize();
-      return new File([target.buffer], "kde-rewind-2026-" + movie.login + "-" + movie.ratio + (withAudio ? "-sound." : "-silent.") + ext,
+      return new File([target.buffer], "kde-rewind-2026-" + movie.login + (movie.book ? "-book-" : "-") + movie.ratio + (withAudio ? "-sound." : "-silent.") + ext,
         {type:"video/" + ext});
     } finally {
       if (output.state !== "finalized") await output.cancel();
@@ -197,6 +224,8 @@
   async function configure() {
     clearMovie();
     const author = selected;
+    const book = bookMode;
+    $("movie-title").textContent = book ? "Book video" : "Your film";
     const ratio = formats.querySelector(":checked").value;
     const controller = job = new AbortController();
     status.textContent = "Preparing preview…";
@@ -206,13 +235,13 @@
     try {
       const chapters = makeScenes(author, {video: true});
       const [lib] = await Promise.all([loadLibrary(), document.fonts.load("800 60px Barlow"),
-        document.fonts.load("60px Anton"), ...chapters.map(scene => sceneArt(scene.artIndex).decode())]);
+        document.fonts.load("60px Anton"), ...(book ? [] : chapters.map(scene => sceneArt(scene.artIndex).decode()))]);
       if (controller.signal.aborted) return;
-      film = {...makeFilm(author, ratio, chapters), lib};
+      film = {...makeFilm(author, ratio, chapters, book), lib};
       film.paint(introDuration + 2350);
       $("movie-details").textContent = film.count + " chapters · " + Math.round(film.frames / fps) + " seconds" + (audioOption.checked ? " · Stereo" : " · Silent");
       $("movie-meta").textContent = "1080 × " + canvas.height + " px · 30 fps";
-      status.textContent = "Your Rewind, from the telescope to the fireworks. Created on this device.";
+      status.textContent = book ? "Page turns and your stats with the KDE gear in place of mascot illustrations." : "Your Rewind, from the telescope to the fireworks. Created on this device.";
       button.disabled = false;
     } catch (error) {
       if (!controller.signal.aborted) {

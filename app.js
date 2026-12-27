@@ -906,6 +906,7 @@ function showSlide(index, opening = false) {
         {duration: 360, delay: ($("crew").childElementCount - 1) * 300, fill: "backwards"});
     }
   }
+  $("anniversary").hidden = !bookMode || !final;
   $("chapter").textContent = chapter;
   $("headline").textContent = headline;
   $("caption").textContent = caption;

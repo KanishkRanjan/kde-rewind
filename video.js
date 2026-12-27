@@ -60,13 +60,41 @@
     return {visual, lines, ink, accent};
   }
 
-  function paperPage(visual, index, t) {
+  function anniversarySeal(radius, time) {
+    const ink = "#073e86";
+    ctx.save();
+    ctx.scale(radius / 100, radius / 100);
+    ctx.setLineDash([]);
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = "bold 14px monospace";
+    ctx.fillStyle = ink;
+    ctx.fillText("1996 – 2026", 0, -65);
+    ctx.font = "107px Anton";
+    ctx.fillStyle = "#fff6da";
+    ctx.fillText("30", -3, 2);
+    ctx.fillStyle = ink;
+    ctx.fillText("30", 0, -2);
+    ctx.fillRect(-82, 48, 164, 28);
+    ctx.fillStyle = "#fff6da";
+    ctx.font = "800 21px Barlow";
+    ctx.fillText("YEARS OF KDE", 0, 62);
+    for (let i = 0; i < 16; i++) {
+      const angle = i * Math.PI / 8;
+      const distance = 117 + 4 * Math.sin(time * .003 + i);
+      star(ctx, Math.cos(angle) * distance, Math.sin(angle) * distance,
+        i % 2 ? 3 : 6, i % 2 ? ink : "#ee8526");
+    }
+    ctx.restore();
+  }
+
+  function paperPage(visual, index, t, final) {
     const r = Math.max(1, Math.min(150, visual.height * .42));
     ctx.save();
     ctx.fillStyle = "#fff6da";
     ctx.fillRect(0, 0, view.width, view.height);
     ctx.translate(216, visual.top + visual.height/2);
-    ctx.fillStyle = ["#ffcc50","#85daf8","#ffc095","#99e4cd"][index%4];
+    ctx.fillStyle = final ? "#ffcc50" : ["#ffcc50","#85daf8","#ffc095","#99e4cd"][index%4];
     ctx.beginPath();
     ctx.arc(0,0,r,0,Math.PI*2);
     ctx.fill();
@@ -75,7 +103,8 @@
     ctx.beginPath();
     ctx.arc(0,0,r+6,0,Math.PI*2);
     ctx.stroke();
-    gear(ctx,r*.77,"#073e86",t*.00025);
+    if (final) anniversarySeal(r, t);
+    else gear(ctx,r*.77,"#073e86",t*.00025);
     for (let i=0;i<4;i++) {
       star(ctx,(i%2 ? 1 : -1)*r*.9,(i<2 ? -1 : 1)*r*.78,
         10+3*Math.sin(i+t*.004), i%3 ? "#ee8526" : "#095ba6");
@@ -99,7 +128,7 @@
       const chapter = chapters[index];
       const {visual, lines, ink, accent} = layouts[index];
       view.visual = visual;
-      if (book) paperPage(visual, index, t);
+      if (book) paperPage(visual, index, t, index === last);
       else draw(chapter.artIndex, index === last ? t : Math.min(t, duration), false);
       ctx.save();
       ctx.textBaseline = "middle";
@@ -241,7 +270,7 @@
       film.paint(introDuration + 2350);
       $("movie-details").textContent = film.count + " chapters · " + Math.round(film.frames / fps) + " seconds" + (audioOption.checked ? " · Stereo" : " · Silent");
       $("movie-meta").textContent = "1080 × " + canvas.height + " px · 30 fps";
-      status.textContent = book ? "Page turns and your stats with the KDE gear in place of mascot illustrations." : "Your Rewind, from the telescope to the fireworks. Created on this device.";
+      status.textContent = book ? "Includes page turns, your stats, KDE gear artwork, and a 30th anniversary finale." : "Your Rewind, from the telescope to the fireworks. Created on this device.";
       button.disabled = false;
     } catch (error) {
       if (!controller.signal.aborted) {

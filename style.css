@@ -530,3 +530,16 @@ button, a { touch-action: manipulation }
 }
 @media (max-width:380px) { .edition button { padding-inline:10px; font-size:13px } }
 #story.book #final-video { color:#073e86; border-color:#095ba6; border-radius:30px }
+
+#anniversary {
+  width:fit-content;
+  margin:0 0 1.6dvh;
+  padding:.45em .85em;
+  background:#073e86;
+  color:#fff6da;
+  font:800 clamp(15px,1.7vw,24px)/1.15 Barlow,sans-serif;
+  box-shadow:0 4px #ffcc50;
+}
+@media (max-aspect-ratio:9/10), (max-width:700px) and (orientation:portrait) {
+  #anniversary { margin-inline:auto }
+}

@@ -179,9 +179,20 @@ function drawPoster(canvas, author, tall, illustration, motif) {
       ["TOTAL " + author.unit.toUpperCase() + "S", number.format(author.total), author.source],
       ["PEAK ACTIVITY", author.peakLabel, number.format(author.peak) + " " + author.unit + (author.peak === 1 ? "" : "s") + (author.months.filter(n => n === author.peak).length > 1 ? " each" : " that month")],
     ];
-    highlights.forEach(([heading, value, detail], i) => {
+    const featured = milestoneHighlights(author);
+    [...featured, ...highlights].slice(0, 2).forEach(([heading, value, detail], i) => {
       const x = centers[i];
       label(heading, x, divider + (tall ? 66 : 43), 26, plum, "center");
+      if (Array.isArray(value)) {
+        const width = 424 / value.length;
+        for (const [column, [count, name]] of value.entries()) {
+          const center = x + (column - (value.length - 1) / 2) * width;
+          text(count, center, divider + (tall ? 174 : 116), tall ? 100 : 68, red, "center", width - 16, condensed);
+          text(name, center, graph - (tall ? 51 : 27), tall ? 25 : 23, plum, "center", width - 12, "Arial");
+          description.push(heading + ". " + name + " " + count);
+        }
+        return;
+      }
       text(value, x, divider + (tall ? 174 : 116), tall ? 100 : 68, red, "center", 410, condensed);
       text(detail, x, graph - (tall ? 51 : 27), tall ? 38 : 30, plum, "center", 424, "Arial");
       description.push(heading + " " + value + " " + detail);

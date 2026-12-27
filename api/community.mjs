@@ -36,15 +36,51 @@ function tally() {
   };
 }
 
+async function acceptedAnswers(username, signal) {
+  const cutoff = throughToday();
+  const topics = new Set();
+  const deadline = AbortSignal.any([signal, AbortSignal.timeout(8000)]);
+  const params = new URLSearchParams({ username, filter: "15" });
+  let offset = 0;
+  let complete = false;
+  try {
+    for (let page = 0; page < 40; page++) {
+      params.set("offset", offset);
+      const { user_actions: actions } = await read("https://discuss.kde.org/user_actions.json?" + params, deadline);
+      for (const action of actions) {
+        const date = action.created_at.slice(0, 10);
+        // The actor marks the solution. The username belongs to the answer's author.
+        if (action.action_type === 15 && action.post_type === 1 && !action.hidden && !action.deleted &&
+            action.username?.toLowerCase() === username.toLowerCase() && date >= start && date <= cutoff) {
+          topics.add(action.topic_id);
+        }
+      }
+      if (!actions.length || actions.at(-1).created_at.slice(0, 10) < start) {
+        complete = true;
+        break;
+      }
+      offset += actions.length;
+    }
+  } catch {
+    // The story can still show replies and topics if this lookup fails.
+  }
+  return { accepted: topics.size, complete };
+}
+
 async function discuss(username, signal) {
   const stats = tally();
   const seen = new Set();
   const params = new URLSearchParams({ username, filter: "4,5" });
+  const milestones = acceptedAnswers(username, signal);
   let offset = 0;
+  let complete = false;
   for (let page = 0; page < 40; page++) {
     params.set("offset", offset);
     const { user_actions: actions } = await read("https://discuss.kde.org/user_actions.json?" + params, signal);
-    if (!actions.length) return stats.result(true);
+    if (!actions.length) {
+      complete = true;
+      break;
+    }
     for (const action of actions) {
       if (action.deleted || action.hidden || (action.action_type === 5 && action.post_type !== 1)) continue;
       const key = action.action_type === 4 ? "topic-" + action.topic_id : action.post_id;
@@ -54,10 +90,13 @@ async function discuss(username, signal) {
       seen.add(key);
       stats.add(action.action_type === 4 ? "topics" : "replies", action.topic_id, action.created_at);
     }
-    if (actions.at(-1).created_at.slice(0, 10) < start) return stats.result(true);
+    if (actions.at(-1).created_at.slice(0, 10) < start) {
+      complete = true;
+      break;
+    }
     offset += actions.length;
   }
-  return stats.result(false);
+  return { ...stats.result(complete), milestones: await milestones };
 }
 
 const fields = ["commenter", "reporter", "bug_status", "resolution", "component",
@@ -82,6 +121,9 @@ async function triage(email, signal) {
   query.set("o" + (end + 1), "greaterthaneq");
   query.set("v" + (end + 1), start);
   const { bugs: reports } = await read(bugs + "?" + query, signal);
+  const confirmed = new Set();
+  const duplicates = new Set();
+  const cutoff = throughToday();
   const ids = reports.slice(0, 200).map(report => report.id);
   for (let i = 0; i < ids.length; i += 25) {
     const [first, ...rest] = ids.slice(i, i + 25);
@@ -95,6 +137,14 @@ async function triage(email, signal) {
     for (const bug of history.bugs) {
       for (const entry of bug.history) {
         if (entry.who?.toLowerCase() !== email) continue;
+        const date = entry.when.slice(0, 10);
+        if (date >= start && date <= cutoff) {
+          for (const { field_name: field, added, removed } of entry.changes) {
+            if ((field === "status" || field === "bug_status") &&
+                removed === "UNCONFIRMED" && added === "CONFIRMED") confirmed.add(bug.id);
+            if (field === "resolution" && added === "DUPLICATE" && removed !== added) duplicates.add(bug.id);
+          }
+        }
         const changed = entry.changes.map(change => change.field_name);
         if (changed.some(field => fields.includes(field) || field === "status" || field === "severity")) {
           stats.add("updates", bug.id, entry.when);
@@ -107,7 +157,9 @@ async function triage(email, signal) {
       });
     }
   }
-  return stats.result(reports.length <= 200);
+  const result = stats.result(reports.length <= 200);
+  result.milestones = { confirmed: confirmed.size, duplicates: duplicates.size, complete: result.complete };
+  return result;
 }
 
 export async function POST(request) {

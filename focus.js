@@ -115,6 +115,38 @@ function communityProfile(focus, login, data) {
   };
 }
 
+function milestoneHighlights(profile) {
+  if (!profile) return [];
+  if (profile.focus === "combined") {
+    return [...milestoneHighlights(profile.forum), ...milestoneHighlights(profile.bugs)];
+  }
+  const { accepted, confirmed, duplicates, complete } = profile.milestones ?? {};
+  const highlights = [];
+  if (accepted) {
+    highlights.push([complete ? "ACCEPTED ANSWERS" : "ACCEPTED ANSWERS · AT LEAST", number.format(accepted), "Replies marked as solutions"]);
+  }
+  const triage = [
+    confirmed && [number.format(confirmed), "Reports confirmed"],
+    duplicates && [number.format(duplicates), "Marked as duplicates"],
+  ].filter(Boolean);
+  if (triage.length) {
+    highlights.push([complete ? "BUG TRIAGE" : "BUG TRIAGE · AT LEAST", triage]);
+  }
+  return highlights;
+}
+
+function milestoneCaption(profile) {
+  const { accepted, confirmed, duplicates, complete } = profile?.milestones ?? {};
+  const count = n => (complete ? "" : "at least ") + number.format(n);
+  if (accepted) return (complete ? "" : "At least ") + number.format(accepted) + (accepted === 1 ? " accepted answer." : " accepted answers.");
+  const reports = n => count(n) + (n === 1 ? " report" : " reports");
+  return [
+    confirmed && "You confirmed " + reports(confirmed) + ".",
+    duplicates && "You marked " + reports(duplicates) + " as " + (duplicates === 1 ? "a duplicate." : "duplicates."),
+    !complete && (confirmed || duplicates) && "Based on available public history.",
+  ].filter(Boolean).join(" ");
+}
+
 function focusScenes(person) {
   const { days, unit, coverage, peak, peakLabel, source } = person;
   const noun = (n, word) => number.format(n) + " " + word + (n === 1 ? "" : "s");
@@ -125,8 +157,8 @@ function focusScenes(person) {
     return [
       scene(0, "Your year across KDE", noun(days, "active day"), coverage),
       inventDays != null && scene(4, "KDE Invent", noun(inventDays, "active day"), changes.length ? changes.join(" and ") + "." : "Public activity across KDE Invent."),
-      forum?.total && scene(6, "KDE Discuss", noun(forum.items, "thread"), breakdown(forum)),
-      bugs?.total && scene(5, "Bug triage", noun(bugs.items, "bug report"), breakdown(bugs)),
+      forum?.total && scene(6, "KDE Discuss", noun(forum.items, "thread"), milestoneCaption(forum) || breakdown(forum)),
+      bugs?.total && scene(5, "Bug triage", noun(bugs.items, "bug report"), milestoneCaption(bugs) || breakdown(bugs)),
       ...(shared ? [scene(7, "Across communities", noun(shared, "shared day"), "You contributed on two or more platforms on the same UTC day.")] : []),
       scene(1, "Peak activity", peakLabel, noun(peak, "active day") + " per peak month."),
       scene(3, "Thank you, " + contributorLabel(person), noun(days, "active day"), person.platforms + (person.complete ? "" : " · Partial history")),
@@ -141,6 +173,9 @@ function focusScenes(person) {
   if (filed) scenes.push(scene(4, "Reporting bugs", noun(filed, "report"), "You put what you found on the KDE bug tracker."));
   if (comments) scenes.push(scene(6, "Following up", noun(comments, "comment"), "You left feedback on KDE bug reports."));
   if (updates) scenes.push(scene(5, "Sorting through reports", noun(updates, "triage update"), "You updated report details or changed their status."));
+  const milestones = milestoneCaption(person);
+  if (milestones) scenes.push(scene(forum ? 8 : 5, forum ? "KDE Discuss" : "KDE Bugzilla",
+    forum ? "Accepted answers" : "Bug triage", milestones));
   scenes.push(scene(1, "Peak activity", peakLabel, noun(peak, unit) + (person.months.filter(n => n === peak).length > 1 ? " in each peak month." : " that month.")));
   scenes.push(scene(3, "Thank you, " + contributorLabel(person), noun(days, "active day"),
     (forum ? breakdown(person) : "You contributed to " + reach + " on KDE Bugzilla.") + (person.complete ? "" : " · Partial history")));
@@ -206,7 +241,9 @@ async function lookupCommunity(raw, navigate) {
     $("copy").hidden = !forum;
     $("share-status").textContent = "";
     $("focus-coverage").hidden = false;
-    $("focus-coverage").textContent = selected.source + " · " + selected.coverage;
+    const highlights = [combined ? milestoneCaption(selected.forum) : milestoneCaption(selected),
+      combined ? milestoneCaption(selected.bugs) : ""].filter(Boolean);
+    $("focus-coverage").textContent = [selected.source, selected.coverage, ...highlights].join(" · ");
     $("standing").replaceChildren();
     for (const [amount, one, many] of [...selected.measures.slice(0, 3), [selected.days, "active day", "active days"]]) {
       const item = element("div");

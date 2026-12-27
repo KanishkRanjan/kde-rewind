@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#061530">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <title>KDE Rewind · 2026</title>
-  <link rel="stylesheet" href="style.css?v=konqi">
+  <link rel="stylesheet" href="style.css?v=activity">
   <script defer src="panoramas.js?v=helmet"></script>
   <script defer src="konqi.js" fetchpriority="low"></script>
   <script defer src="cover.js"></script>
@@ -16,9 +16,9 @@
   <script defer src="telescope.js?v=blue"></script>
   <script defer src="motion.js?v=blue"></script>
   <script defer src="stage.js?v=blue"></script>
-  <script defer src="poster.js?v=konqi"></script>
+  <script defer src="poster.js?v=activity"></script>
   <script defer src="sound.js?v=transition"></script>
-  <script defer src="app.js?v=transition"></script>
+  <script defer src="app.js?v=activity"></script>
   <script defer src="video.js?v=blue"></script>
 </head>
 <body>
@@ -115,6 +115,11 @@
         <div class="card-panel"><button id="enlarge" aria-label="Enlarge contributor card"><canvas id="card" width="1080" height="1350" role="img"></canvas></button></div>
         <div class="contributor-details">
           <div id="standing"></div>
+          <div class="activity-days" aria-live="polite">
+            <div><strong id="active-days">—</strong><span>Active days on Invent</span></div>
+            <div><strong id="merge-days">—</strong><span>Days with a merge</span></div>
+            <p class="hint" id="activity-note"></p>
+          </div>
           <div class="edit-heading"><h3>Your card</h3><button id="replay">▶ Replay year</button></div>
           <fieldset><legend>Illustration <span id="chosen"></span></legend><div id="covers"></div></fieldset>
           <fieldset class="sizes">
@@ -188,9 +193,10 @@
     <section id="method" class="wrap section methodology" aria-labelledby="method-title">
       <p class="eyebrow">METHODOLOGY</p><h2 id="method-title">What counts</h2>
       <p>This unofficial recap counts public merge requests (MRs) merged on <a href="https://invent.kde.org/">KDE Invent</a> during 2026 through the date above. It includes all target branches in the <a href="https://projects.kde.org/api/v1/projects">KDE project registry</a>. Backports with their own MR count separately. Dates use UTC.</p>
-      <p>Direct commits, translations outside MRs and work on other platforms are outside this snapshot. Community totals include automation. Contributor ranks exclude known bots and deleted accounts. Equal counts share a rank.</p>
-      <p>Approvals count distinct merged requests approved by each account at snapshot time. Self-approvals and comments are excluded. Approval-only profiles use the merge date of each approved request. Activity days count distinct merge dates.</p>
-      <p>Line totals use Invent’s diff statistics, including generated files. Biggest addition and cleanup are ranked independently. Projects count distinct target repositories. Your username lookup runs locally. Shared links include your Invent username.</p>
+      <p>Merge rankings and line statistics use the MR snapshot. Community totals include automation. Contributor ranks exclude known bots and deleted accounts. Equal counts share a rank.</p>
+      <p>Approvals count distinct merged requests approved by each account at snapshot time. Self-approvals and comments are excluded. Approval-only profiles chart the merge date of each approved request. Days with a merge counts distinct UTC dates when an MR you authored landed.</p>
+      <p>Active days on Invent counts distinct UTC dates with a public push, MR or issue action, approval, or comment across KDE Invent through the snapshot cutoff. It includes public forks. A plus sign means the number is a lower bound. Private or deleted activity and work on other platforms are outside this count.</p>
+      <p>Line totals use Invent’s diff statistics, including generated files. Biggest addition and cleanup are ranked independently. Projects count distinct target repositories. The MR snapshot is looked up locally. Shared links include your Invent username.</p>
     </section>
   </main>
   <footer><div class="wrap mast"><span>⚙ &nbsp; KDE Rewind 2026</span><span>Unofficial community project</span></div></footer>

@@ -25,7 +25,7 @@ let selected = null;
 function contributor(login) {
   const key = login.toLowerCase();
   if (!handles.has(key)) handles.set(key, {
-    login, pulls: [], reviews: [], given: 0, months: Array(12).fill(0), days: new Set()
+    login, pulls: [], reviews: [], given: 0, months: Array(12).fill(0), mergeDays: new Set()
   });
   return handles.get(key);
 }
@@ -39,6 +39,7 @@ for (const [project, iid, title, date, login, approvals, added, deleted] of snap
     const author = contributor(login);
     authors.set(login, author);
     author.pulls.push(pull);
+    author.mergeDays.add(date);
     projects.get(project).authors.add(login);
   }
   for (const name of approvals) {
@@ -53,7 +54,6 @@ for (const [project, iid, title, date, login, approvals, added, deleted] of snap
 for (const person of handles.values()) {
   for (const {date} of person.pulls.length ? person.pulls : person.reviews) {
     person.months[monthOf(date)]++;
-    person.days.add(date);
   }
 }
 
@@ -323,12 +323,59 @@ function showContributions(panel, author, reviewOnly) {
   panel.append(element("h3", "Top projects"), work);
 }
 
+let activityRequest;
+
+async function showActiveDays(login, author) {
+  activityRequest?.abort();
+  const value = $("active-days");
+  value.textContent = login ? "…" : "—";
+  if (!login || !snapshot) return;
+
+  const request = activityRequest = new AbortController();
+  const params = new URLSearchParams({ user: login.toLowerCase() });
+  try {
+    const response = await fetch("/api/activity?" + params, { signal: request.signal });
+    if (request.signal.aborted) return;
+    if (response.status === 404 && !author) {
+      $("lookup-status").textContent = "No public Invent profile found for @" + login + ".";
+      return;
+    }
+    if (!response.ok) throw Error("Activity unavailable");
+    const activity = await response.json();
+    if (request.signal.aborted) return;
+    if (!Number.isInteger(activity.days) || activity.days < 0) throw Error("Invalid activity count");
+    const count = number.format(activity.days) + (activity.complete ? "" : "+");
+    value.textContent = count;
+    if (author) {
+      author.activeDays = activity;
+      $("activity-note").textContent = activity.complete
+        ? "Public activity across KDE Invent through " + dateLabel(activity.through) + " UTC."
+        : "At least " + number.format(activity.days) + " days. Some Invent activity could not be verified.";
+      renderCard();
+    } else {
+      $("lookup-status").textContent = "@" + activity.login + " · " + count + " active " +
+        (activity.days === 1 && activity.complete ? "day" : "days") +
+        " on Invent. A Rewind card requires a merged MR or an approval in the snapshot.";
+    }
+  } catch {
+    if (request.signal.aborted) return;
+    value.textContent = "—";
+    if (author) $("activity-note").textContent = "Invent activity is unavailable right now.";
+    else $("lookup-status").textContent = "No merged MRs or approvals for @" + login +
+      " in this snapshot. Invent activity is unavailable right now.";
+  }
+}
+
 function lookup(raw, navigate = false) {
   const status = $("lookup-status");
   const login = parseHandle(raw);
   selected = login ? handles.get(login.toLowerCase()) : null;
   $("contributor").hidden = !selected;
   $("share-status").textContent = "";
+  $("merge-days").textContent = number.format(selected?.mergeDays.size ?? 0);
+  $("activity-note").textContent = "Looking up public activity across KDE Invent…";
+  if (selected) delete selected.activeDays;
+  showActiveDays(login, selected);
   if (navigate) {
     const url = login ? cardURL(selected?.login ?? login) : new URL(location.href);
     if (!selected) url.hash = "";
@@ -338,7 +385,7 @@ function lookup(raw, navigate = false) {
   if (!selected) {
     status.textContent = !snapshot ? "The contribution snapshot could not be loaded."
       : !login ? "Enter a KDE Invent username or profile URL."
-      : "No merged MRs or approvals for @" + login + " in this snapshot. See what counts below.";
+      : "No merged MRs or approvals for @" + login + " in this snapshot. Checking public Invent activity…";
     return;
   }
 
@@ -436,6 +483,7 @@ function restore() {
     if (selected && location.hash === "#contributor") $("contributor").scrollIntoView();
   } else {
     selected = null;
+    activityRequest?.abort();
     $("contributor").hidden = true;
     $("user").value = "";
     $("lookup-status").textContent = "";
@@ -685,7 +733,7 @@ function makeScenes(author, {video = false} = {}) {
   }
   chapters.push(...crew, scene(3,thanks,number.format(count) + (count === 1 ? " merged MR" : " merged MRs"),
     "You ranked #" + author.rank + " of " + number.format(authors.size) + " authors, with " +
-    author.days.size + (author.days.size === 1 ? " active day." : " active days.")));
+    author.mergeDays.size + (author.mergeDays.size === 1 ? " day with a merge." : " days with a merge.")));
   return chapters;
 }
 

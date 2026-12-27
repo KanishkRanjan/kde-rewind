@@ -4,7 +4,7 @@ An unofficial, independent recap of public merge requests across the KDE communi
 
 ## Deploy on Vercel
 
-Import this repository as a **new project** using the **Other** framework preset. Use the repository root. Leave the install and build commands empty and the output directory at its default. The static site has no server or environment variables. The Python script is only for updating the bundled data.
+Import this repository as a **new project** using the **Other** framework preset. Use the repository root. Leave the install and build commands empty and the output directory at its default. The static pages use a Vercel Function at `/api/activity` for public Invent activity. No environment variables are required. The Python script is only for updating the bundled data.
 
 ## Preview locally
 
@@ -16,7 +16,9 @@ Video encoding runs locally using WebCodecs on localhost or HTTPS. Choose music 
 
 ## Coverage
 
-The snapshot spans January 1 through December 25, 2026 UTC. It includes 26,870 merged requests in 678 repositories, 1,636 ranked authors and 215 approvers. The sets overlap. The recap focuses on work recorded through merge requests.
+The snapshot spans January 1 through December 25, 2026 UTC. It includes 26,870 merged requests in 678 repositories, 1,636 ranked authors and 215 approvers. The sets overlap. Merge rankings and line statistics use that snapshot. Days with a merge counts distinct UTC dates when an MR authored by the contributor landed. For approval-only accounts that number is zero.
+
+Active days on Invent looks up public events on request through the same cutoff. It counts one UTC date for any recorded push, MR or issue action, approval, or comment across Invent, including public forks. The server combines the public merge snapshot with Invent’s profile calendar and daily activity endpoint, which include approvals and discussion notes. When the rolling calendar no longer covers the full period, the REST event feed supplements the available dates. It keeps profile data and event bodies out of the response. A plus sign indicates a lower bound when an upstream lookup is incomplete or the rolling calendar no longer covers the whole window. The Python static server previews the rest of the site. Use Vercel’s runtime to preview the API.
 
 - [KDE Invent](https://invent.kde.org/) provides public merged requests and their approval records via its GraphQL API. Target paths must appear in the [KDE project registry](https://projects.kde.org/api/v1/projects) at refresh time. The registry excludes many personal forks. All branches count, including backports submitted as separate requests. Each request is identified by target path and project-local IID.
 - Community totals include automation. The leaderboard and personal statistics exclude GitLab bot accounts, the deleted-user placeholder and known service accounts including scripty. Ranks are shared for ties.

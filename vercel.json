@@ -1,0 +1,8 @@
+{
+  "functions": {
+    "api/activity.mjs": {
+      "includeFiles": "snapshot.js",
+      "maxDuration": 60
+    }
+  }
+}

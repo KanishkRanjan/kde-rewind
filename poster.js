@@ -12,10 +12,9 @@ function drawPoster(canvas, author, tall, illustration, motif) {
   const condensed = "Anton, Impact, sans-serif";
   const left = 54;
   const right = 1080 - left;
-  const { stats, pulls, days } = author;
+  const { stats, pulls, mergeDays, activeDays } = author;
   const reviewOnly = !pulls.length;
   const handle = "@" + author.login;
-  const active = author.months.filter(Boolean).length;
   const rank = reviewOnly ? author.reviewRank : author.rank;
   const population = reviewOnly ? reviewLeaders.length : authors.size;
   const rankName = reviewOnly ? "Approval rank" : "Merge rank";
@@ -105,10 +104,12 @@ function drawPoster(canvas, author, tall, illustration, motif) {
   const fit = Math.max(50, Math.min(maxSize, maxSize * 700 / ctx.measureText(handle).width));
   text(handle, left, (tall ? 80 : 52) + fit * .34, fit, plum, "left", 700);
   const first = reviewOnly ? "MR approver  /  KDE Invent" : "First merge  " + dateLabel(pulls[0].date);
-  const activity = active + (active === 1 ? " active month" : " active months");
-  label(first.toUpperCase() + (reviewOnly ? "" : "   /   " + activity.toUpperCase()),
+  const activity = activeDays ? number.format(activeDays.days) + (activeDays.complete ? "" : "+") +
+    (activeDays.days === 1 && activeDays.complete ? " active day" : " active days") + " on Invent" : "";
+  label((activity ? first + "   /   " + activity : first).toUpperCase(),
     left + 4, tall ? 177 : 129, tall ? 28 : 25, plum, "left", 700);
-  description.push(first, activity);
+  description.push(first);
+  if (activity) description.push(activity);
   ctx.restore();
 
   ctx.save();
@@ -137,7 +138,7 @@ function drawPoster(canvas, author, tall, illustration, motif) {
 
   const measures = [
     reviewOnly ? [stats.given, "approval", "approvals"] : [pulls.length, "merged MR", "merged MRs"],
-    [days.size, "active day", "active days"],
+    [mergeDays.size, "day with a merge", "days with a merge"],
     [stats.projects.size, "project", "projects"],
   ];
   if (!reviewOnly && stats.given) measures.push([stats.given, "approval given", "approvals given"]);

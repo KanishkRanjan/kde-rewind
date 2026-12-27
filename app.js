@@ -371,6 +371,7 @@ function lookup(raw, navigate = false) {
   if (focusSource !== "invent") chooseSource("invent");
   delete $("contributor").dataset.source;
   $("focus-coverage").hidden = true;
+  $("credit").hidden = true;
   $("copy").hidden = false;
   $("profile").textContent = "Invent profile ↗";
   const status = $("lookup-status");

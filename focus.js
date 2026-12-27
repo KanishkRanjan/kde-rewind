@@ -72,7 +72,28 @@ function playAccounts() {
 }
 
 function contributorLabel(person) {
+  if (person.displayName) return person.displayName;
   return person.focus === "triage" ? person.login : "@" + person.login;
+}
+
+function setupCredit(person) {
+  const input = $("credit-name");
+  const note = $("credit-note");
+  const hint = person.focus === "discuss" ? "Shared links keep your Discuss username." : "Your email stays off your card and video.";
+  $("credit").hidden = false;
+  input.placeholder = contributorLabel(person);
+  input.value = "";
+  input.removeAttribute("aria-invalid");
+  note.textContent = hint;
+  input.oninput = () => {
+    const name = input.value.trim();
+    const invalid = /[^\s]@/.test(name);
+    input.setAttribute("aria-invalid", String(invalid));
+    note.textContent = invalid ? "Use a name or @handle. Your original name is still shown." : hint;
+    person.displayName = invalid ? "" : name;
+    $("contributor-title").textContent = contributorLabel(person);
+    renderCard();
+  };
 }
 
 function communityProfile(focus, login, data) {
@@ -81,11 +102,12 @@ function communityProfile(focus, login, data) {
   const measures = forum
     ? [[replies, "reply", "replies"], [topics, "topic started", "topics started"], [data.items, "discussion", "discussions"]]
     : [[updates, "triage update", "triage updates"], [comments, "comment", "comments"], [filed, "bug filed", "bugs filed"]];
+  if (focus === "triage") measures.unshift([data.items, "bug report", "bug reports"]);
   const total = data.months.reduce((sum, n) => sum + n, 0);
   const peak = Math.max(...data.months);
   const peaks = months.filter((_, i) => data.months[i] === peak);
   return {
-    ...data, login, focus, measures, total, peak,
+    ...data, login, focus, measures: measures.filter(([n]) => n > 0), total, peak,
     peakLabel: peaks.length > 2 ? peaks.length + " months" : peaks.join(" · "),
     unit: forum ? "post" : "action",
     source: sources[focus].label,
@@ -94,7 +116,7 @@ function communityProfile(focus, login, data) {
 }
 
 function focusScenes(person) {
-  const { days, total, unit, coverage, peak, peakLabel, source, measures } = person;
+  const { days, unit, coverage, peak, peakLabel, source } = person;
   const noun = (n, word) => number.format(n) + " " + word + (n === 1 ? "" : "s");
   const scene = (artIndex, label, title, description) => ({ artIndex, label, title, description });
   if (person.focus === "combined") {
@@ -103,23 +125,25 @@ function focusScenes(person) {
     return [
       scene(0, "Your year across KDE", noun(days, "active day"), coverage),
       inventDays != null && scene(4, "KDE Invent", noun(inventDays, "active day"), changes.length ? changes.join(" and ") + "." : "Public activity across KDE Invent."),
-      forum && scene(6, "KDE Discuss", noun(forum.total, "post"), breakdown(forum)),
-      bugs && scene(5, "Bug triage", noun(bugs.total, "action"), breakdown(bugs)),
+      forum?.total && scene(6, "KDE Discuss", noun(forum.items, "discussion"), breakdown(forum)),
+      bugs?.total && scene(5, "Bug triage", noun(bugs.items, "bug report"), breakdown(bugs)),
       ...(shared ? [scene(7, "Across communities", noun(shared, "shared day"), "You contributed on two or more platforms on the same UTC day.")] : []),
       scene(1, "Peak activity", peakLabel, noun(peak, "active day") + " per peak month."),
       scene(3, "Thank you, " + contributorLabel(person), noun(days, "active day"), person.platforms + (person.complete ? "" : " · Partial history")),
     ].filter(Boolean);
   }
   const forum = person.focus === "discuss";
-  const scenes = [scene(0, source + " · 2026", noun(days, "active day"), coverage)];
-  for (const [i, [count, singular, plural]] of measures.entries()) {
-    if (!count) continue;
-    scenes.push(scene([6, 4, 2][i], source, number.format(count) + " " + (count === 1 ? singular : plural),
-      forum ? ["Replies you wrote in public conversations.", "Conversations you started.", "Distinct topics you started or replied to."][i]
-        : ["Changes to report details or status.", "Comments you left on public reports.", "New reports you submitted."][i]));
-  }
+  const { replies, topics, comments, filed, updates } = person.counts;
+  const reach = noun(person.items, forum ? "discussion" : "bug report");
+  const scenes = [scene(0, source + " · 2026", reach, coverage)];
+  if (replies) scenes.push(scene(6, "Keeping the conversation going", number.format(replies) + (replies === 1 ? " reply" : " replies"), "You took time to write back on KDE Discuss."));
+  if (topics) scenes.push(scene(4, "Starting the conversation", noun(topics, "topic"), topics === 1 ? "You started a new conversation." : "You started new conversations."));
+  if (filed) scenes.push(scene(4, "Reporting bugs", noun(filed, "report"), "You put what you found on the KDE bug tracker."));
+  if (comments) scenes.push(scene(6, "Following up", noun(comments, "comment"), "You left feedback on KDE bug reports."));
+  if (updates) scenes.push(scene(5, "Sorting through reports", noun(updates, "triage update"), "You updated report details or changed their status."));
   scenes.push(scene(1, "Peak activity", peakLabel, noun(peak, unit) + (person.months.filter(n => n === peak).length > 1 ? " in each peak month." : " that month.")));
-  scenes.push(scene(3, "Thank you, " + contributorLabel(person), noun(total, unit), source + " · " + coverage));
+  scenes.push(scene(3, "Thank you, " + contributorLabel(person), noun(days, "active day"),
+    (forum ? "You made time for " : "You contributed to ") + reach + (forum ? " on KDE Discuss." : " on KDE Bugzilla.") + (person.complete ? "" : " · Partial history")));
   return scenes;
 }
 
@@ -172,6 +196,7 @@ async function lookupCommunity(raw, navigate) {
     if (!forum) $("triage-account").value = "";
     status.textContent = "";
     $("contributor").dataset.source = focus;
+    setupCredit(selected);
     $("contributor-title").textContent = contributorLabel(selected);
     const showDiscuss = forum || (combined && !inventLogin);
     $("profile").textContent = inventLogin ? "Invent profile ↗" : showDiscuss ? "Discuss profile ↗" : "KDE Bugzilla ↗";
@@ -181,7 +206,7 @@ async function lookupCommunity(raw, navigate) {
     $("focus-coverage").hidden = false;
     $("focus-coverage").textContent = selected.source + " · " + selected.coverage;
     $("standing").replaceChildren();
-    for (const [amount, one, many] of [...selected.measures, [selected.days, "active day", "active days"]]) {
+    for (const [amount, one, many] of [...selected.measures.slice(0, 3), [selected.days, "active day", "active days"]]) {
       const item = element("div");
       item.append(element("strong", number.format(amount)), element("span", amount === 1 ? one : many));
       $("standing").append(item);
@@ -203,7 +228,7 @@ async function lookupCommunity(raw, navigate) {
 }
 
 function breakdown(profile) {
-  return profile.measures.map(([n, one, many]) => number.format(n) + " " + (n === 1 ? one : many)).join(" · ");
+  return profile.measures.filter(([, one]) => !["discussion", "bug report"].includes(one)).map(([n, one, many]) => number.format(n) + " " + (n === 1 ? one : many)).join(" · ");
 }
 
 async function readSource(focus, user, signal, dates = false) {
@@ -265,7 +290,7 @@ async function combinedProfile(login, discussLogin, email, signal) {
     measures: [
       code && (merged ? [merged, "merged MR", "merged MRs"] : approvals ? [approvals, "approval", "approvals"] : [code.days, "Invent day", "Invent days"]),
       forum && [forum.total, "Discuss post", "Discuss posts"],
-      bugs && [bugs.total, "Bugzilla action", "Bugzilla actions"],
-    ].filter(Boolean),
+      bugs && [bugs.items, "bug report", "bug reports"],
+    ].filter(metric => metric && metric[0] > 0),
   };
 }

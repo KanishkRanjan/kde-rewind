@@ -144,7 +144,7 @@ function drawPoster(canvas, author, tall, illustration, motif) {
   }
   ctx.restore();
 
-  const measures = community ? author.measures : [
+  const measures = community ? author.measures.slice(0, 3) : [
     reviewOnly ? [stats.given, "approval", "approvals"] : [pulls.length, "merged MR", "merged MRs"],
     [mergeDays.size, "day with a merge", "days with a merge"],
     [stats.projects.size, "project", "projects"],
@@ -173,8 +173,10 @@ function drawPoster(canvas, author, tall, illustration, motif) {
     const highlights = [
       author.focus === "combined" && !author.shared ? ["ACTIVE MONTHS", author.months.filter(Boolean).length, "Across your accounts"] :
       author.focus === "combined" ? ["SHARED DAYS", number.format(author.shared), "Active on 2+ platforms"] :
+      author.focus === "triage" && author.measures.length > 3 ?
+        ["REPORTS FILED", number.format(author.counts.filed), "New bugs reported"] :
       ["TOTAL " + author.unit.toUpperCase() + "S", number.format(author.total), author.source],
-      ["PEAK ACTIVITY", author.peakLabel, author.peak + " " + author.unit + (author.peak === 1 ? "" : "s") + " per peak month"],
+      ["PEAK ACTIVITY", author.peakLabel, number.format(author.peak) + " " + author.unit + (author.peak === 1 ? "" : "s") + (author.months.filter(n => n === author.peak).length > 1 ? " each" : " that month")],
     ];
     highlights.forEach(([heading, value, detail], i) => {
       const x = centers[i];

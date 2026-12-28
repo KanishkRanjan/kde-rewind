@@ -592,7 +592,10 @@ const motifs = [
   ...Object.keys(mascotArt), "Telescope", "Launch", "Summit", "Desktop", "Fireworks", "Station", "Cleanup", "Repairs", "Crew",
   ...Object.keys(konqiCovers),
 ];
-const coverLabel = name => konqiCovers[name] ? "Konqi · " + name : name;
+function coverLabel(name) {
+  if (name === "Anniversary") return "30 Years of KDE";
+  return konqiCovers[name] ? "Konqi · " + name : name;
+}
 let cover = 0;
 const illustrations = [];
 const coverArt = [];
@@ -650,7 +653,7 @@ collections.forEach((button, i) => {
 
 for (const [index, name] of motifs.entries()) {
   const button = document.createElement("button");
-  const label = element("span", name);
+  const label = element("span", name === "Anniversary" ? "KDE at 30" : name);
   if (konqiCovers[name]) label.prepend(element("small", "Konqi"));
   button.append(label);
   button.title = coverLabel(name);
@@ -891,7 +894,7 @@ function showSlide(index, opening = false) {
   if (bookMode) {
     $("book-art").src = pageArt[index];
     if (pageArt[index + 1]) new Image().src = pageArt[index + 1];
-    story.dataset.tint = index % 4;
+    story.dataset.tint = final ? 0 : index % 4;
   }
   story.classList.toggle("pr-number", artIndex === 0 && headline.startsWith("!"));
   story.style.setProperty("--sky-color", storyInk.sky);

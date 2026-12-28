@@ -60,35 +60,7 @@
     return {visual, lines, ink, accent};
   }
 
-  function anniversarySeal(radius, time) {
-    const ink = "#073e86";
-    ctx.save();
-    ctx.scale(radius / 100, radius / 100);
-    ctx.setLineDash([]);
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.font = "bold 14px monospace";
-    ctx.fillStyle = ink;
-    ctx.fillText("1996 – 2026", 0, -65);
-    ctx.font = "107px Anton";
-    ctx.fillStyle = "#fff6da";
-    ctx.fillText("30", -3, 2);
-    ctx.fillStyle = ink;
-    ctx.fillText("30", 0, -2);
-    ctx.fillRect(-82, 48, 164, 28);
-    ctx.fillStyle = "#fff6da";
-    ctx.font = "800 21px Barlow";
-    ctx.fillText("YEARS OF KDE", 0, 62);
-    for (let i = 0; i < 16; i++) {
-      const angle = i * Math.PI / 8;
-      const distance = 117 + 4 * Math.sin(time * .003 + i);
-      star(ctx, Math.cos(angle) * distance, Math.sin(angle) * distance,
-        i % 2 ? 3 : 6, i % 2 ? ink : "#ee8526");
-    }
-    ctx.restore();
-  }
-
-  function paperPage(visual, index, t, final) {
+  function paperPage(visual, illustration, index, time, final) {
     const r = Math.max(1, Math.min(150, visual.height * .42));
     ctx.save();
     ctx.fillStyle = "#fff6da";
@@ -103,16 +75,21 @@
     ctx.beginPath();
     ctx.arc(0,0,r+6,0,Math.PI*2);
     ctx.stroke();
-    if (final) anniversarySeal(r, t);
-    else gear(ctx,r*.77,"#073e86",t*.00025);
+    ctx.setLineDash([]);
+    const scale = Math.min((view.width - 60) / illustration.naturalWidth,
+      (visual.height - 12) / illustration.naturalHeight);
+    const width = illustration.naturalWidth * scale;
+    const height = illustration.naturalHeight * scale;
+    ctx.drawImage(illustration, -width / 2, -height / 2, width, height);
     for (let i=0;i<4;i++) {
       star(ctx,(i%2 ? 1 : -1)*r*.9,(i<2 ? -1 : 1)*r*.78,
-        10+3*Math.sin(i+t*.004), i%3 ? "#ee8526" : "#095ba6");
+        10+3*Math.sin(i+time*.004), i%3 ? "#ee8526" : "#095ba6");
     }
     ctx.restore();
   }
 
-  function makeFilm(author, ratio, chapters, book) {
+  function makeFilm(author, ratio, chapters, bookIllustrations) {
+    const book = Boolean(bookIllustrations);
     const opening = book ? 0 : introDuration;
     view.height = ratio === "story" ? 768 : 540;
     sizeCanvas(canvas, view);
@@ -128,7 +105,7 @@
       const chapter = chapters[index];
       const {visual, lines, ink, accent} = layouts[index];
       view.visual = visual;
-      if (book) paperPage(visual, index, t, index === last);
+      if (book) paperPage(visual, bookIllustrations[index], index, t, index === last);
       else draw(chapter.artIndex, index === last ? t : Math.min(t, duration), false);
       ctx.save();
       ctx.textBaseline = "middle";
@@ -263,14 +240,20 @@
     button.textContent = "Create video";
     try {
       const chapters = makeScenes(author, {video: true});
+      const bookIllustrations = book ? bookPages(chapters, author.focus).map(path => {
+        const illustration = new Image();
+        illustration.src = path;
+        return illustration;
+      }) : null;
+      const illustrations = bookIllustrations ?? chapters.map(scene => sceneArt(scene.artIndex));
       const [lib] = await Promise.all([loadLibrary(), document.fonts.load("800 60px Barlow"),
-        document.fonts.load("60px Anton"), ...(book ? [] : chapters.map(scene => sceneArt(scene.artIndex).decode()))]);
+        document.fonts.load("60px Anton"), ...illustrations.map(image => image.decode())]);
       if (controller.signal.aborted) return;
-      film = {...makeFilm(author, ratio, chapters, book), lib};
-      film.paint(introDuration + 2350);
+      film = {...makeFilm(author, ratio, chapters, bookIllustrations), lib};
+      film.paint(book ? 0 : introDuration + 2350);
       $("movie-details").textContent = film.count + " chapters · " + Math.round(film.frames / fps) + " seconds" + (audioOption.checked ? " · Stereo" : " · Silent");
       $("movie-meta").textContent = "1080 × " + canvas.height + " px · 30 fps";
-      status.textContent = book ? "Includes page turns, your stats, KDE gear artwork, and a 30th anniversary finale." : "Your Rewind, from the telescope to the fireworks. Created on this device.";
+      status.textContent = book ? "Includes the Mascot Book illustrations, page turns, and KDE’s 30th anniversary finale." : "Your Rewind, from the telescope to the fireworks. Created on this device.";
       button.disabled = false;
     } catch (error) {
       if (!controller.signal.aborted) {

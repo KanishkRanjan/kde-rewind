@@ -2,7 +2,7 @@
 
 // Tyson Tan, KDE mascot gallery. The WebP files keep the source names.
 const mascotArt = {
-  Anniversary: "Mascot-konqi-kde30logo-konqi",
+  Anniversary: "Mascot-konqi-kde30logo-30-gear-kde",
   Katie: "Mascot-katie-kde30logo-katie",
   Kori: "Mascot-kori-kde30logo-kori",
   Developer: "Mascot_konqi-app-dev",
@@ -120,6 +120,9 @@ function bookPages(chapters, focus) {
     "Search", "Artist", "Friends", "Laptop"];
   const used = new Set();
   return chapters.map(({artIndex}, index) => {
+    if (index === chapters.length - 1) {
+      return "mascots/" + mascotArt.Anniversary + ".webp";
+    }
     let name = names[artIndex];
     if (focus === "triage" && artIndex === 5 || focus === "combined" && artIndex === 5) name = "Bug hunt";
     if (focus && artIndex === 6) name = "Messenger";
